@@ -168,7 +168,7 @@
       const montantInput = row.querySelector('.tranche-montant');
       const btnRemove = row.querySelector('.btn-remove');
 
-      chargerDureesPourAge(select, duree).then(calculer);
+      row._pret = chargerDureesPourAge(select, duree).then(calculer);   // promesse gardée : contrôle du pré-remplissage
 
       montantInput.addEventListener('input', calculer);
       select.addEventListener('change', calculer);
@@ -390,6 +390,15 @@
           if (Array.isArray(pre.tranches) && pre.tranches.length) {
             tranchesEl.innerHTML = '';
             pre.tranches.forEach(function (t) { ajouterTranche(t.montant || 10000, t.duree || null); });
+            // durée entendue absente du simulateur (ex. Tontine Moyen Terme 5-8 ans) : le dire au lieu de la remplacer en silence
+            const rows = [...tranchesEl.querySelectorAll('.tranche-row')];
+            Promise.all(rows.map(function (r) { return r._pret; })).then(function () {
+              const ecarts = pre.tranches.map(function (t, i) {
+                const sel = rows[i] && rows[i].querySelector('.tranche-duree');
+                return t.duree && sel && String(sel.value) !== String(t.duree) ? t.duree + ' ans entendus, ' + (sel.value || '?') + ' ans mis par défaut' : null;
+              }).filter(Boolean);
+              if (ecarts.length) bandeau('⚠️ Durée non proposée par ce simulateur (Tontine Moyen Terme ?) : ' + ecarts.join(' ; ') + '. À corriger avant de générer le PDF.', false);
+            });
             repris.push(pre.tranches.length + ' tranche(s) entendue(s) dans le RDV');
           }
           const source = d.source === 'enregistreur' ? 'Pré-rempli depuis l\'enregistrement du RDV (' + (d.nom_affiche || 'client') + ')' : 'Données reprises de la fiche CRM de ' + d.nom_affiche;
