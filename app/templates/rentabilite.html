@@ -385,7 +385,15 @@
           if (remplir('client_nom', d.nom_affiche)) repris.push('nom');
           if (d.age !== null && remplir('age', d.age)) repris.push('âge ' + d.age + ' ans');
           if (remplir('situation', d.en_couple ? 'couple' : 'seul')) repris.push(d.en_couple ? 'marié / pacsé' : 'célibataire');
-          bandeau('Données reprises de la fiche CRM de ' + d.nom_affiche + (repris.length ? ' : ' + repris.join(', ') + '.' : ' (aucune donnée exploitable dans la fiche).'), true);
+          // Enregistreur de réunions : tranches entendues dans le RDV (à vérifier)
+          const pre = d.pre || {};
+          if (Array.isArray(pre.tranches) && pre.tranches.length) {
+            tranchesEl.innerHTML = '';
+            pre.tranches.forEach(function (t) { ajouterTranche(t.montant || 10000, t.duree || null); });
+            repris.push(pre.tranches.length + ' tranche(s) entendue(s) dans le RDV');
+          }
+          const source = d.source === 'enregistreur' ? 'Pré-rempli depuis l\'enregistrement du RDV (' + (d.nom_affiche || 'client') + ')' : 'Données reprises de la fiche CRM de ' + d.nom_affiche;
+          bandeau(source + (repris.length ? ' : ' + repris.join(', ') + '.' : ' (aucune donnée exploitable).') + (pre.note ? ' Entendu : « ' + pre.note + ' ». À vérifier.' : ''), true);
         })
         .catch(function (e) { bandeau('Fiche CRM non reprise : ' + e.message, false); });
     })();
