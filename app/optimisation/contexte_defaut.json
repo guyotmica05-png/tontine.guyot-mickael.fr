@@ -1,0 +1,9 @@
+{
+  "_source": "Repères repris tels quels du skill optimisation-oct-fe de J.-F. Houdusse (carte « Les marchés » datée du 2 décembre 2026, exemple d'inflation). Non revérifiés : à actualiser dans le formulaire avant chaque rendez-vous.",
+  "taux10": "≈ 4,6 %",
+  "marche_texte": "Énergie chère avec le conflit autour du détroit d’Ormuz, dette publique attendue vers 122 % du PIB en 2027, présidentielle au printemps : la BCE a relevé deux fois ses taux en 2026, à 2,50 %.",
+  "marche_date": "2 décembre 2026",
+  "oat": [["oct. 2025", 3.4], ["janv. 2026", 3.6], ["juin 2026", 3.62], ["août 2026", 4.08], ["oct. 2026", 4.9], ["22 oct.", 5.13], ["nov. 2026", 4.7]],
+  "inflation_taux": 2.9,
+  "inflation_source": "Insee, novembre 2026, provisoire"
+}

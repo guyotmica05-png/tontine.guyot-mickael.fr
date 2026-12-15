@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposition {{prenom}}</title>
+<style>
+:root{--navy:#1A2744;--navy2:#2D3F6B;--gold:#B8983A;--gold2:#E3CF8F;--sand:#f6f1e8;--paper:#fff;--ink:#1b2833;--muted:#66767f;--line:#e7e0d4;--teal:#2f7d6d;--slate:#5d6f9e;--green:#2e8a57;--green2:#e7f4ec;--amber:#a5651b;--yellow:#dcae2f;--amber2:#fbf1e2;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--sand);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+button{font:inherit;cursor:pointer}
+.nojs{background:#b3261e;color:#fff;padding:12px 20px;font-weight:600;text-align:center}
+/* barre haute */
+.top{position:sticky;top:0;z-index:50;background:rgba(20,40,58,.96);backdrop-filter:blur(8px);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:18px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.brand i{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--gold2);color:var(--gold2);border-radius:50%;font-style:normal;font-family:var(--serif);font-size:14px}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{color:#c9d3db;text-decoration:none;font-size:.86rem;padding:6px 11px;border-radius:20px;transition:.2s}
+.nav a:hover,.nav a.on{color:#fff;background:rgba(255,255,255,.1)}
+.btn{border:1px solid var(--gold2);background:transparent;color:var(--gold2);padding:7px 14px;border-radius:22px;font-size:.84rem;font-weight:600;transition:.2s;white-space:nowrap}
+.btn:hover{background:var(--gold2);color:var(--navy)}
+.btn.solid{background:var(--gold);border-color:var(--gold);color:#fff}.btn.solid:hover{background:#9c6d2c}
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--gold2);z-index:60;width:0}
+/* hero */
+.hero{background:radial-gradient(1200px 500px at 85% -10%,#2b5274 0,transparent 60%),linear-gradient(160deg,var(--navy) 0,#0f2131 100%);color:#fff;padding:84px 0 76px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-140px;bottom:-200px;width:520px;height:520px;border:1px solid rgba(226,191,130,.18);border-radius:50%}
+.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:.74rem;color:var(--gold2);font-weight:600}
+.hero h1{font-size:clamp(2.2rem,4.6vw,3.6rem);line-height:1.08;margin:16px 0 18px;max-width:820px}
+.hero h1 em{font-style:italic;color:var(--gold2)}
+.hero .lead{color:#c9d5de;max-width:640px;font-size:1.08rem}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:42px;position:relative;z-index:1}
+.kpi{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:20px 22px}
+.kpi small{display:block;color:#aebdc8;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.kpi .vs{display:flex;align-items:baseline;gap:12px;margin-top:10px;flex-wrap:wrap}
+.kpi .from{font-size:1.25rem;color:#9fb0bc;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.35)}
+.kpi .arrow{color:var(--gold2)}
+.kpi .to{font-size:2.3rem;font-family:var(--serif);color:#fff;line-height:1}
+.kpi span.s{display:block;color:#aebdc8;font-size:.82rem;margin-top:8px}
+.client{margin-top:22px;color:#93a6b4;font-size:.86rem}
+/* sections */
+.sec{padding:78px 0 30px}
+.head{display:flex;gap:18px;align-items:flex-start;margin-bottom:30px}
+.num{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);display:grid;place-items:center;font-family:var(--serif);font-size:1.1rem;margin-top:4px}
+.head h2{font-size:clamp(1.7rem,3vw,2.4rem)}
+.head p{color:var(--muted);margin:6px 0 0;max-width:780px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 1px 2px rgba(20,40,58,.04),0 10px 30px -18px rgba(20,40,58,.18)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.legal{font-size:.74rem;color:#86939b;margin:18px 0 0;line-height:1.45}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+/* constat */
+.fact .tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.fact h3{font-size:1.3rem;margin-bottom:8px}
+.fact p{color:var(--muted);margin:0;font-size:.93rem}
+.fact .big{font-family:var(--serif);font-size:2.6rem;color:var(--navy);line-height:1;margin:14px 0 6px}
+.fact .big small{font-size:1rem;color:var(--muted);font-family:inherit}
+.minibar{height:12px;border-radius:7px;background:#e9eef1;overflow:hidden;display:flex;margin:14px 0 6px}
+.minibar b{display:block;height:100%}
+.spark{width:100%;height:78px;display:block;margin-top:8px}
+.spark text{font-size:10px;fill:var(--muted)}
+.dots{display:flex;gap:5px;margin:16px 0 8px}
+.dots span{flex:1;text-align:center;font-size:.7rem;color:var(--muted)}
+.dots span:before{content:"";display:block;height:30px;border-radius:7px;margin-bottom:4px;background:var(--navy)}
+.dots span.gap:before{background:repeating-linear-gradient(45deg,#fff,#fff 4px,#f0d9b4 4px,#f0d9b4 8px);border:1px dashed var(--gold)}
+.dots span.gap{color:var(--gold);font-weight:700}
+.chain{margin-top:22px;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:12px;align-items:stretch}
+.chain .lab{background:var(--navy);color:var(--gold2);border-radius:14px;padding:16px;font-family:var(--serif);font-size:1.05rem;display:flex;align-items:center;max-width:170px}
+.chain div.p{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:.88rem;color:var(--muted)}
+.chain div.p b{display:block;color:var(--ink);font-size:.95rem;margin-bottom:2px}
+/* proposition */
+.flow{display:grid;grid-template-columns:1fr 56px 1fr;gap:0;align-items:center}
+.src{background:linear-gradient(160deg,#fff 0,#fbf6ec 100%);border:1px solid var(--line);border-radius:18px;padding:26px}
+.src .amt{font-family:var(--serif);font-size:2.8rem;color:var(--navy);line-height:1;margin:10px 0}
+.src p{color:var(--muted);margin:0}
+.flow .arr{display:grid;place-items:center;color:var(--gold);font-size:1.9rem}
+.dest{display:grid;gap:14px}
+.step{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:16px;padding:18px 20px;transition:.35s}
+.step.s2{border-left-color:var(--slate)}.step.s3{border-left-color:var(--gold)}.step.s1{border-left-color:var(--navy)}
+.step .n{width:40px;height:40px;border-radius:50%;background:var(--sand);display:grid;place-items:center;font-family:var(--serif);font-size:1.1rem;color:var(--navy)}
+.step h3{font-size:1.12rem}.step p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.step .v{font-family:var(--serif);font-size:1.6rem;color:var(--navy);white-space:nowrap}
+.step.off{opacity:.38}
+.pill{display:inline-block;font-size:.7rem;font-weight:700;border-radius:20px;padding:2px 9px;margin-left:6px;vertical-align:middle;letter-spacing:.03em}
+.pill.in{background:#e9edf6;color:var(--slate)}.pill.out{background:#f6ead6;color:var(--amber)}
+/* simulateur */
+.sim{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+.ctrl{position:sticky;top:76px}
+.ctrl h3{font-size:1.15rem;margin-bottom:14px}
+.field{padding:16px 0;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:4px}
+.field label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:.92rem}
+.field label b{font-family:var(--serif);font-size:1.6rem;color:var(--gold);font-weight:500}
+.presets{display:flex;gap:8px;margin:12px 0 4px}
+.presets button{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 6px;font-size:.84rem;color:var(--ink);transition:.2s;line-height:1.25}
+.presets button small{display:block;color:var(--muted);font-size:.72rem}
+.presets button.on{border-color:var(--gold);background:#fbf3e5;box-shadow:inset 0 0 0 1px var(--gold)}
+input[type=range]{width:100%;accent-color:var(--gold);margin:12px 0 2px;height:24px}
+.ticks{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted)}
+.splitlab{display:flex;justify-content:space-between;font-size:.84rem;margin-top:6px}
+.splitlab span b{display:block;font-family:var(--serif);font-size:1.25rem;font-weight:500}
+.splitlab .t b{color:var(--gold)}.splitlab .d{text-align:right}.splitlab .d b{color:var(--slate)}
+.eurin{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:12px;font-size:.82rem;color:var(--muted)}
+.eurin input{width:120px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;text-align:right}
+.arbonly{display:block;width:100%;margin:12px 0 2px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;font-size:.84rem;color:var(--ink);text-align:left;line-height:1.3;transition:.2s}
+.arbonly small{display:block;color:var(--muted);font-size:.72rem}
+.arbonly.oct.on{border-color:var(--gold);background:#fbf3e5;box-shadow:inset 0 0 0 1px var(--gold)}
+.reset{margin-top:8px;border:0;background:none;color:var(--muted);text-decoration:underline;font-size:.8rem;padding:0}
+.res{display:grid;gap:18px}
+.res h3{font-size:1.1rem;margin-bottom:14px}
+.cbar{margin:10px 0 16px}
+.cbar .lg{display:flex;justify-content:space-between;font-size:.86rem;margin-bottom:6px}
+.cbar .lg span{color:var(--muted)}
+.bar{display:flex;height:38px;border-radius:10px;overflow:hidden;background:#eef1f3}
+.bar div{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.fe{background:var(--gold)}.st{background:var(--slate)}.uc{background:var(--teal)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ladder{display:grid;gap:6px}
+.rung{display:grid;grid-template-columns:minmax(0,1fr) auto 96px;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#f7f8f9;font-size:.88rem;transition:background .4s}
+.rung .r{font-family:var(--serif);font-size:1.15rem;text-align:right}
+.rung .m{display:flex;flex-direction:column;gap:3px;align-items:flex-end}.rung>span:first-child{white-space:nowrap}
+.rung .m span{font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:20px}
+.rung.now{background:var(--amber2)}.rung.now .m .a{background:#f0dcbc;color:var(--amber)}
+.rung.tgt{background:var(--green2)}.rung.tgt .m .b{background:var(--green);color:#fff}
+.rung.tgt .r{color:var(--green);font-weight:600}
+.ints{display:grid;gap:12px}
+.irow{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 12px;font-size:.9rem}.irow .track{grid-column:1/-1;grid-row:2}
+.irow .track{height:22px;background:#eef1f3;border-radius:8px;overflow:hidden}
+.irow .track div{height:100%;border-radius:8px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.irow .val{font-family:var(--serif);font-size:1.25rem;text-align:right}
+.msg{margin-top:14px;border-radius:12px;padding:12px 16px;font-size:.9rem}
+.msg.ok{background:var(--green2);color:#1f5e3c}.msg.warn{background:var(--amber2);color:#7a4a12}
+.msg b{font-weight:700}
+/* tontines */
+.tbar{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 13px;font-size:.84rem;color:var(--ink);transition:.2s}
+.chip.has{border-color:#c5ced5;color:var(--navy);font-weight:600}
+.chip.on{background:var(--yellow);border-color:var(--yellow);color:#14283a}
+.chip.g.on{background:var(--green);border-color:var(--green)}
+.ap{border:1px solid #cfe6d7;background:#f6fbf8;border-radius:14px;padding:12px 14px;margin-top:10px}
+.ap .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.84rem}
+.ap select,.ap input{border:1px solid #cfe6d7;border-radius:9px;padding:6px 8px;font:inherit;background:#fff}
+.ap input{width:110px;text-align:right}
+.ap .x{margin-left:auto;border:0;background:none;color:var(--muted);font-size:1.1rem}
+.add{margin-top:10px;border:1px dashed var(--green);background:none;color:var(--green);border-radius:20px;padding:7px 14px;font-size:.84rem;font-weight:600}
+.casc{display:flex;align-items:flex-end;gap:8px;height:300px;padding:24px 4px 0;border-bottom:1px solid #d9dfe3}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.col .lbl{font-size:.78rem;font-weight:700;color:var(--navy);margin-bottom:5px;white-space:nowrap}
+.col .stk{width:100%;max-width:56px;display:flex;flex-direction:column-reverse;border-radius:7px 7px 0 0;overflow:hidden}
+.col .stk div{transition:height .7s cubic-bezier(.2,.8,.2,1);height:0}
+.col .e{background:var(--navy)}.col .r{background:var(--yellow)}.col .a{background:var(--green)}
+.col .empty{width:100%;max-width:56px;height:26px;border:1px dashed #c9b58f;border-bottom:0;border-radius:7px 7px 0 0;background:repeating-linear-gradient(45deg,#fff,#fff 4px,#f5ead6 4px,#f5ead6 8px)}
+.yrs{display:flex;gap:8px;padding:6px 4px 0}
+.yrs span{flex:1;text-align:center;font-size:.8rem;color:var(--muted);min-width:0}
+.yrs span.new{color:#9a7412;font-weight:700}
+.yrs span small{display:block;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em}
+.totals{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:center;margin-top:18px}
+.tot{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tot small{color:var(--muted);font-size:.78rem}.tot strong{display:block;font-family:var(--serif);font-size:1.6rem;font-weight:500}
+.tot.g{border-color:#cfe6d7;background:#f6fbf8}.tot.g strong{color:var(--green)}
+.tot.f{background:var(--navy);color:#fff;border-color:var(--navy)}.tot.f small{color:#aebdc8}
+.op{color:var(--gold);font-size:1.4rem;text-align:center}
+/* synthèse */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{background:#fff;border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:16px 18px}
+.tile.n{border-top-color:var(--navy)}.tile.t{border-top-color:var(--teal)}.tile.g{border-top-color:var(--green)}
+.tile small{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.tile strong{display:block;font-family:var(--serif);font-size:1.75rem;font-weight:500;margin:6px 0 2px;line-height:1.1}
+.tile span{font-size:.8rem;color:var(--muted)}
+table.ba{width:100%;border-collapse:collapse;font-size:.9rem}
+table.ba th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+table.ba th:first-child,table.ba td:first-child{text-align:left}
+table.ba td{padding:9px 10px;border-bottom:1px solid #f0ebe2;text-align:right}
+table.ba tr.sub td{color:var(--muted);font-size:.82rem}
+table.ba tr.tt td{font-weight:700;border-bottom:0}
+.why{background:var(--navy);color:#fff;border-radius:18px;padding:28px 30px;margin-top:18px}
+.why h3{font-size:1.6rem;margin-bottom:16px;color:#fff}
+.why .three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.why .three div{border-top:1px solid rgba(226,191,130,.5);padding-top:12px}
+.why .three b{display:block;color:var(--gold2);font-family:var(--serif);font-size:1.15rem;font-weight:500;margin-bottom:4px}
+.why .three p{margin:0;color:#c9d5de;font-size:.9rem}
+.pdfz{margin:26px 0 10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 2px}
+.pdfz p{margin:0;color:var(--muted);font-size:.84rem;flex:1;min-width:220px}
+.orient{display:flex;border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.orient button{border:0;background:#fff;padding:7px 13px;font-size:.82rem;color:var(--muted)}
+.orient button.on{background:var(--navy);color:#fff}
+#pdfmsg{font-size:.82rem;color:var(--muted)}
+footer{padding:28px 0 40px;color:#8a979f;font-size:.78rem}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.printonly{display:none}
+.hyp{font-size:.8rem;color:var(--amber);font-weight:700;margin-bottom:12px}
+/* mode présentation */
+body.present .top .nav{display:none}
+body.present .sec{min-height:calc(100vh - 58px);display:flex;flex-direction:column;justify-content:center;padding:40px 0}
+body.present .hero{min-height:calc(100vh - 58px);display:flex;align-items:center}
+.pnav{position:fixed;right:22px;bottom:22px;z-index:55;display:none;gap:8px}
+body.present .pnav{display:flex}
+.pnav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:1.1rem;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+/* Survol des encarts : léger zoom et teinte dorée (souris uniquement) */
+.card,.kpi,.step,.tile,.tot,.chain .p,.src,.why,.rung{transition:opacity .7s ease,transform .7s ease,scale .28s ease,background-color .28s ease,border-color .28s ease,box-shadow .28s ease}
+@media (hover:hover){
+ .card:hover,.chain .p:hover,.src:hover,.tot:hover{scale:1.03;background:#fdf5e7;border-color:var(--gold2);box-shadow:0 22px 44px -22px rgba(20,40,58,.45);position:relative;z-index:3}
+ .step:hover,.tile:hover{scale:1.03;background:#fdf5e7;box-shadow:0 22px 44px -22px rgba(20,40,58,.45);position:relative;z-index:3}
+ .res>.card:hover,#echeances>.card:hover,.ctrl:hover{scale:1.012}
+ .kpi:hover{scale:1.05;background:rgba(226,191,130,.17);border-color:var(--gold2)}
+ .why:hover{scale:1.02;background:var(--navy2)}
+ .tot.f:hover{background:var(--navy2)}.tot.g:hover{background:#e6f5ec;border-color:var(--green)}
+ .rung:hover{background:#fdf0d9}
+}
+/* Récapitulatif client une page (A4 portrait, 794 px) */
+#recap{position:absolute;left:-12000px;top:0;width:794px;background:#fff;color:var(--ink);padding:44px 56px 30px;font-size:12.5px;line-height:1.42}
+#recap .rh{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--gold);padding-bottom:14px}
+#recap .rh .brand{color:var(--navy)}#recap .rh .brand i{border-color:var(--gold);color:var(--gold)}
+#recap .rh span{color:var(--muted);font-size:12px}
+#recap h1{font-size:28px;margin:20px 0 2px;color:var(--navy)}
+#recap .sub{color:var(--muted);margin:0 0 22px}
+#recap h2{font-family:var(--serif);font-weight:500;font-size:16px;color:var(--navy);margin:16px 0 8px;display:flex;align-items:center;gap:10px}
+#recap h2:after{content:"";flex:1;height:1px;background:var(--line)}
+#recap table{width:100%;border-collapse:collapse}
+#recap td{padding:7px 8px;border-bottom:1px solid #eee6d8;vertical-align:top}
+#recap td.n{width:34px}#recap td.n b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px}
+#recap td.a{text-align:right;font-family:var(--serif);font-size:17px;white-space:nowrap}
+#recap td small{display:block;color:var(--muted);font-size:11.5px}
+#recap tr.g td.n b{background:var(--green)}#recap tr.g td.a{color:var(--green)}
+#recap .boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#recap .bx{padding:4px 0}
+#recap .bx small{display:block;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+#recap .bx b{display:block;font-family:var(--serif);font-weight:500;font-size:16.5px;margin-top:4px;white-space:nowrap}
+#recap .bx span{font-size:11px;color:var(--muted)}
+#recap ul{margin:0;padding-left:18px}#recap li{margin:3px 0}
+#recap .cal{padding:0}
+#recap .foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:10px;color:#7f8c93}
+@media print{body.printrecap>*{display:none!important}body.printrecap #recap{display:block!important;position:static;width:auto;padding:0}}
+/* Mini-cascade (synthèse et récapitulatif) */
+.mcasc{display:flex;align-items:flex-end;gap:6px;border-bottom:1px solid #d9dfe3;padding-top:18px}
+.mcasc .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+.mcasc .c b{font-size:11px;font-weight:700;color:var(--navy);margin-bottom:3px;white-space:nowrap}
+.mcasc .c div{width:100%;max-width:44px;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden}
+.mcasc .c i{display:block}.mcasc .e{background:var(--navy)}.mcasc .r{background:var(--yellow)}.mcasc .a{background:var(--green)}
+.mcasc .c .v{height:16px;border:1px dashed #c9b58f;border-bottom:0;background:repeating-linear-gradient(45deg,#fff,#fff 3px,#f5ead6 3px,#f5ead6 6px)}
+.myrs{display:flex;gap:6px;margin-top:4px}.myrs span{flex:1;text-align:center;font-size:11px;color:var(--muted)}.myrs span.n{color:#9a7412;font-weight:700}
+.mkey{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:8px}.mkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.infl{margin-top:12px;border-radius:12px;background:#f3f5f7;padding:11px 14px;font-size:.86rem}
+.infl b{font-family:var(--serif);font-weight:500;font-size:1.05rem}
+.infl .tg{display:inline-block;font-size:.72rem;font-weight:700;border-radius:20px;padding:2px 9px;margin:6px 6px 0 0}
+.infl .dn{background:#f6e3df;color:#9b3b2e}.infl .up{background:var(--green);color:#fff}
+/* PDF : encarts foncés plus lisibles */
+body.pdfmode .hero .lead{color:#f1f5f8}body.pdfmode .client{color:#dce4ea}
+body.pdfmode .kpi{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.45)}
+body.pdfmode .kpi small,body.pdfmode .kpi span.s{color:#f1f5f8;font-weight:600}
+body.pdfmode .kpi .from{color:#e3eaef;text-decoration-color:rgba(255,255,255,.55)}
+body.pdfmode .kpi .arrow,body.pdfmode .eyebrow{color:#f5d396}
+body.pdfmode .why .three p{color:#f4f7f9}body.pdfmode .why .three b{color:#f5d396}
+body.pdfmode .tot.f small{color:#eef3f6}body.pdfmode .chain .lab{color:#f5d396}
+/* PDF */
+body.pdfmode .noprint{display:none!important}
+body.pdfmode .printonly{display:block!important}
+body.pdfmode .rv{opacity:1!important;transform:none!important}
+body.pdfmode *{transition:none!important}
+body.pdfmode .ctrl{position:static}
+body.pdfmode .sim{grid-template-columns:1fr}
+@media print{.top,.noprint,.pnav,.progress{display:none!important}.printonly{display:block!important}.rv{opacity:1!important;transform:none!important}body{background:#fff}.sec{break-inside:avoid-page}.sim{grid-template-columns:1fr}}
+@media(max-width:900px){.kpis,.grid3,.grid2,.tiles,.why .three,.tbar,.sim{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.flow .arr{transform:rotate(90deg);height:50px}.chain{grid-template-columns:1fr}.chain .lab{max-width:none}.nav{display:none}.ctrl{position:static}.totals{grid-template-columns:1fr}.op{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<div id="nojs" class="nojs">Les réglages interactifs ne fonctionnent pas dans cet aperçu, qui bloque JavaScript. Ouvrez le fichier dans Safari ou Chrome sur ordinateur.</div>
+<div class="progress" id="progress"></div>
+<header class="top"><div class="wrap">
+ <div class="brand"><i>MG</i>Agence Guyot</div>
+ <nav class="nav" id="nav"><a href="#constat">Constat</a><a href="#proposition">Proposition</a><a href="#simulateur">Simulateur</a><a href="#echeances">Échéances</a><a href="#synthese">Synthèse</a></nav>
+ <button class="btn noprint" id="present">Mode présentation</button>
+</div></header>
+
+<section class="hero" id="hero"><div class="wrap">
+ <div class="eyebrow" id="h-date">Proposition personnalisée</div>
+ <h1>Votre fonds euros peut <em>travailler davantage</em>.</h1>
+ <p class="lead">Un réglage simple de votre contrat pour profiter de taux redevenus élevés et garder une longueur d’avance sur l’inflation, sans renoncer à votre socle sécurisé, et des échéances de tontines mieux réparties pour préparer les années à venir.</p>
+ <div class="kpis">
+  <div class="kpi"><small>Taux du fonds euros*</small><div class="vs"><span class="from" id="h-t0">–</span><span class="arrow">→</span><span class="to" id="h-t2">–</span></div><span class="s" id="h-t-s">–</span></div>
+  <div class="kpi"><small id="h-i-l">Intérêts annuels estimés du fonds euros</small><div class="vs"><span class="from" id="h-i0">–</span><span class="arrow">→</span><span class="to" id="h-i2">–</span></div><span class="s" id="h-i-s">–</span></div>
+  <div class="kpi"><small>Échéances de tontines</small><div class="vs"><span class="from" id="h-e0">–</span><span class="arrow">→</span><span class="to" id="h-e2">–</span></div><span class="s" id="h-e-s">–</span></div>
+ </div>
+ <p class="client" id="h-client">–</p>
+</div></section>
+
+<main class="wrap">
+
+<!-- 01 CONSTAT -->
+<section class="sec" id="constat">
+ <div class="head rv"><span class="num">1</span><div><h2>Le constat</h2><p>Trois éléments justifient d’agir maintenant.</p></div></div>
+ <div class="grid3">
+  <article class="card fact rv"><span class="tag">Votre contrat</span><h3>Un fonds euros trop lourd</h3>
+   <div class="big" id="c-fe">–</div>
+   <div class="minibar"><b class="fe" id="c-bar-f"></b><b class="uc" id="c-bar-u"></b></div>
+   <p id="c-fe-t">–</p></article>
+  <!-- CONTEXTE DE MARCHÉ : carte datée, à actualiser à chaque dossier (recherches web) : chiffre, texte, D.oat pour la courbe, ligne de sources en bas de section. -->
+  <article class="card fact rv"><span class="tag">Les marchés</span><h3>Des taux redevenus élevés</h3>
+   <div class="big">{{taux10}}<small> État français à 10 ans</small></div>
+   <svg class="spark" id="spark" viewBox="0 0 320 78"></svg>
+   <p>{{marche_texte}}</p></article>
+  <article class="card fact rv"><span class="tag">Vos tontines</span><h3>Un trou dans vos échéances</h3>
+   <div class="big" id="c-gap">–</div>
+   <div class="dots" id="c-dots"></div>
+   <p id="c-gap-t">–</p></article>
+ </div>
+ <div class="chain rv">
+  <div class="lab">Ce qui en découle pour vous</div>
+  <div class="p"><b>Garder une longueur d’avance sur l’inflation</b>Placer quand les taux sont hauts, c’est faire travailler son épargne plus vite que la hausse des prix, dans la durée : fonds euros mieux rémunéré, tontines et produits structurés. On gagne sur tous les terrains.</div>
+  <div class="p"><b>Se protéger de la volatilité</b>Socle garanti, supports à horizon conservés, échéances programmées : rien ne dépend du niveau des marchés à un instant donné.</div>
+  <div class="p"><b>Anticiper le risque « Sapin 2 »</b>En cas de crise grave, le HCSF peut suspendre temporairement rachats et arbitrages en assurance-vie. Répartir ses disponibilités entre fonds euros et échéances de tontines évite de dépendre d’une seule porte de sortie.</div>
+ </div>
+ <p class="legal">Données de marché issues de sources publiques (Agence France Trésor, Banque de France, Banque centrale européenne, presse financière), repères au {{marche_date}}. Elles décrivent une situation passée et ne préjugent pas de l’évolution future des taux, de l’inflation ou des marchés. Les éléments sur la loi Sapin 2 sont une information générale sur un dispositif légal ; ils ne constituent pas une prévision de sa mise en œuvre.</p>
+</section>
+
+<!-- 02 PROPOSITION -->
+<section class="sec" id="proposition">
+ <div class="head rv"><span class="num">2</span><div><h2>La proposition, en trois gestes</h2><p id="p-lead">–</p></div></div>
+ <div class="flow rv">
+  <div class="src"><span class="eyebrow" style="color:var(--gold)">Fonds euros aujourd’hui</span><div class="amt" id="p-f">–</div><p id="p-f-t">–</p></div>
+  <div class="arr">→</div>
+  <div class="dest">
+   <div class="step s1"><span class="n">1</span><div><h3 id="s1-h">Alléger le fonds euros</h3><p id="s1-t">–</p></div><span class="v" id="s1-v">–</span></div>
+   <div class="step s2" id="s2"><span class="n">2</span><div><h3><span id="s2-h">–</span><span class="pill in">reste dans le contrat</span></h3><p id="s2-t">–</p></div><span class="v" id="s2-v">–</span></div>
+   <div class="step s3" id="s3"><span class="n">3</span><div><h3><span id="s3-h">–</span><span class="pill out">rachat</span></h3><p id="s3-t">–</p></div><span class="v" id="s3-v">–</span></div>
+  </div>
+ </div>
+ <p class="legal" id="legal-op">–</p>
+</section>
+
+<!-- 03 SIMULATEUR -->
+<section class="sec" id="simulateur">
+ <div class="head rv"><span class="num">3</span><div><h2>Le simulateur</h2><p>Deux réglages suffisent. Tout se recalcule en direct : répartition du contrat et tranche du barème.</p></div></div>
+ <div class="sim">
+  <aside class="card ctrl rv">
+   <p class="printonly hyp" id="hyp-print">–</p>
+   <div class="noprint">
+   <h3>Vos réglages</h3>
+   <div class="field">
+    <label for="p">Part de fonds euros visée <b id="p-val">–</b></label>
+    <div class="presets" id="presets"></div>
+    <input id="p" type="range" step="0.5">
+    <div class="ticks" id="p-ticks"></div>
+   </div>
+   <div class="field">
+    <label for="s">Où va le capital réorienté ?</label>
+    <button class="arbonly oct" id="s-oct" type="button" aria-pressed="false">OCT → tontines<small id="s-octd">–</small></button>
+    <input id="s" type="range" min="0" max="100" step="1">
+    <div class="splitlab"><span class="t">Tontines<b id="s-t">–</b></span><span class="d" id="s-dlab">–<b id="s-d">–</b></span></div>
+    <div class="eurin"><span>Montant exact en tontines</span><input id="s-amt" inputmode="decimal"> €</div>
+   </div>
+   <button class="reset" id="reset">Revenir à la proposition</button>
+   </div>
+  </aside>
+  <div class="res">
+   <article class="card rv"><h3>Votre contrat, avant et après</h3>
+    <div class="cbar"><div class="lg"><b>Aujourd’hui</b><span id="v0">–</span></div><div class="bar"><div class="fe" id="b0f"></div><div class="uc" id="b0u"></div></div></div>
+    <div class="cbar"><div class="lg"><b>Après l’opération</b><span id="v1">–</span></div><div class="bar"><div class="fe" id="b1f"></div><div class="st" id="b1s"></div><div class="uc" id="b1u"></div></div></div>
+    <div class="key"><span><i class="fe"></i>Fonds euros</span><span id="key-s"><i class="st"></i><span id="key-sn">–</span></span><span><i class="uc"></i>Supports à horizon conservés</span></div>
+   </article>
+   <div>
+    <article class="card rv"><h3>Le barème du fonds euros*</h3><div class="ladder" id="ladder"></div><div class="infl" id="infl"></div>
+     <p class="legal" style="margin-top:12px">*Taux servis au titre de 2025 (barème publié en janvier 2026), selon la part moyenne d’unités de compte de l’année, <span id="lad-enc">encours inférieur à 150 000 €</span>. Indicatifs : le barème 2026 n’est pas encore connu.</p></article>
+   </div>
+  </div>
+ </div>
+ <p class="legal">Les rendements passés ne préjugent pas des rendements futurs. Le taux du fonds euros est fixé chaque année par l’assureur ; la bonification dépend de la part moyenne en unités de compte constatée sur l’année et des conditions du contrat en vigueur. Elle n’est pas garantie. Le capital investi sur le fonds euros est garanti par l’assureur, net des frais de gestion. Les intérêts présentés sont des estimations à barème constant.</p>
+</section>
+
+<!-- 04 ÉCHÉANCES -->
+<section class="sec" id="echeances">
+ <div class="head rv"><span class="num">4</span><div><h2>Des échéances mieux réparties</h2><p id="e-lead">–</p></div></div>
+ <div class="tbar noprint">
+  <div class="card rv"><b>Années abondées par le rachat</b><div class="chips" id="chips"></div></div>
+  <div class="card rv"><b style="color:var(--green)">Investissement complémentaire</b> <span style="color:var(--muted);font-size:.84rem">(argent frais, facultatif)</span><div id="apports"></div><button class="add" id="add">+ Ajouter un apport</button></div>
+ </div>
+ <article class="card rv">
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px"><h3 style="font-size:1.1rem">Votre calendrier de tontines</h3><div class="key"><span><i style="background:var(--navy)"></i>Encours actuel</span><span><i style="background:var(--yellow)"></i>Issu de votre contrat (rachat)</span><span id="key-a"><i style="background:var(--green)"></i>Versement complémentaire</span></div></div>
+  <div class="casc" id="casc"></div><div class="yrs" id="yrs"></div>
+  <div class="totals"><div class="tot"><small>Encours actuel</small><strong id="t0">–</strong></div><span class="op">+</span><div class="tot g"><small id="t-add-l">Versements proposés</small><strong id="t-add">–</strong></div><span class="op">=</span><div class="tot f"><small>Après l’opération</small><strong id="t1">–</strong></div></div>
+ </article>
+ <p class="legal">Les sommes versées en tontine sont immobilisées jusqu’au terme de l’association, sans possibilité de rachat anticipé. Le montant perçu au terme n’est garanti ni en capital ni en rendement : il dépend de la valorisation des actifs de l’association et des conditions de répartition prévues au contrat. Les montants affichés sont des versements bruts, sans projection de rendement ni déduction de frais. Ouverture des échéances et versements minimums à confirmer.</p>
+</section>
+
+<!-- 05 SYNTHÈSE -->
+<section class="sec" id="synthese">
+ <div class="head rv"><span class="num">5</span><div><h2>En résumé</h2><p>L’essentiel, en un coup d’œil.</p></div></div>
+ <div id="syn1">
+ <div class="tiles rv" id="tiles"></div>
+ <div class="grid2" style="margin-top:18px">
+  <article class="card rv"><h3 style="font-size:1.1rem;margin-bottom:10px">Votre épargne étudiée, avant et après</h3><table class="ba" id="ba"></table><p class="legal" id="ba-note" style="margin-top:10px">–</p></article>
+  <div class="why rv" style="margin-top:0"><h3>Pourquoi maintenant</h3><div class="three" id="why" style="grid-template-columns:1fr"></div></div>
+ </div>
+ <article class="card rv" id="syn-casc" style="margin-top:18px"><h3 style="font-size:1.1rem">Votre calendrier de tontines après l’opération</h3><div id="mcasc"></div></article>
+ </div>
+ <div class="pdfz noprint"><button class="btn solid" id="recap-btn">Récapitulatif client · 1 page</button><button class="btn solid" id="pdf">Présentation complète (PDF)</button><div class="orient" id="orient"><button data-o="landscape" class="on">Paysage</button><button data-o="portrait">Portrait</button></div><p>Les deux PDF reprennent les réglages choisis pendant l’entretien. Le récapitulatif tient sur une page : seulement les opérations retenues, pour le client.</p><span id="pdfmsg"></span></div>
+</section>
+</main>
+<footer><div class="wrap"><span>Mickaël Guyot · Agent général · ORIAS n° 23005646</span><span id="f-date">Document de travail personnel · simulation indicative et non contractuelle</span></div></footer>
+<div id="recap"></div>
+<div class="pnav noprint"><button id="prev" aria-label="Précédent">↑</button><button id="next" aria-label="Suivant">↓</button><button id="quit" aria-label="Quitter">✕</button></div>
+
+<script>
+document.getElementById("nojs").remove();
+const D = {{DONNEES_JSON}};
+const BAREME = D.bareme || [
+  {min:70,max:1000,lab:"70 % et +",r:[4.00,4.25]},
+  {min:60,max:70,lab:"60 à 70 %",r:[3.75,4.00]},
+  {min:50,max:60,lab:"50 à 60 %",r:[3.25,3.50]},
+  {min:40,max:50,lab:"40 à 50 %",r:[2.00,2.25]},
+  {min:0,max:40,lab:"< 40 %",r:[1.10,1.10]}];
+const SN = (D.structure&&D.structure.nom)||"fonds structuré", SNV = (D.structure&&D.structure.vers)||("vers "+SN), CAP=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const INF = D.inflation&&D.inflation.taux ? D.inflation : null, tx1=v=>v.toFixed(1).replace(".",",")+NB+"%";
+const $=id=>document.getElementById(id);
+const NB=" ";
+const nf=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0});
+const eur=c=>nf.format(Math.round(c/100)).replace(/\s/g,NB)+NB+"€";
+const pct=(v,d=1)=>(v*100).toFixed(d).replace(".",",")+NB+"%";
+const tx=v=>v.toFixed(2).replace(".",",")+NB+"%";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const listFr=a=>a.length<2?(a[0]||""):a.slice(0,-1).join(", ")+" et "+a[a.length-1];
+const MT=D.montant_tontines!=null&&D.montant_tontines!==""?Math.max(0,Math.round(+D.montant_tontines*100)):null; // montant total en tontines (euros), facultatif
+const DEF={p:D.cible, s:Math.min(1,Math.max(0,(+D.part_structure||0)/100)), sMode:MT==null?"pct":"eur", tAmt:MT||0, years:[...(D.annees_rachat||[])]};
+const S={p:DEF.p, s:DEF.s, sMode:DEF.sMode, tAmt:DEF.tAmt, oct:false, octPrev:null, years:new Set(DEF.years), apports:[]};
+let NOANIM=false;
+
+/* ===== Calcul (centimes) ===== */
+function rate(uc,enc){ const u=uc*100+1e-9; const t=BAREME.find(b=>u>=b.min&&u<b.max); return t.r[enc<15000000?0:1]; }
+function tierIdx(uc){ const u=uc*100+1e-9; return BAREME.findIndex(b=>u>=b.min&&u<b.max); }
+function split(c,x,s){ const M=c.O+x, St=Math.round(s*M); return {M,St,Rt:M-St}; }
+function sortieFE(c,p,s){
+  const P10=Math.round(p*10), q=p/100, k=1-s, num=c.F-q*(c.V-k*c.O);
+  let x=num>0?Math.round(num/(1-q*k)):0; x=Math.max(0,Math.min(x,c.F));
+  const ok=x=>(c.F-x)*1000<=P10*(c.V-split(c,x,s).Rt);
+  while(x<c.F&&!ok(x)) x++; while(x>0&&ok(x-1)) x--; return x;
+}
+function sortieOct(c,p){ // option « OCT → tontines » : les OCT sont rachetées pour les tontines, le fonds euros allégé est arbitré vers les produits structurés
+  const P10=Math.round(p*10), B=c.V-c.O; let x=Math.max(0,Math.min(c.F,Math.round(c.F-p/100*B)));
+  const ok=x=>(c.F-x)*1000<=P10*B; while(x<c.F&&!ok(x)) x++; while(x>0&&ok(x-1)) x--; return x; }
+function sPourTontines(p,a){ // part s telle que le rachat versé en tontines = a (centimes) ; le reste va en produits structurés
+  const tot=s=>D.contrats.reduce((t,c)=>t+split(c,sortieFE(c,p,s),s).Rt,0);
+  if(a<=0) return 1; if(a>=tot(0)) return 0; let lo=0,hi=1;
+  for(let i=0;i<50;i++){ const m=(lo+hi)/2; if(tot(m)>a) lo=m; else hi=m; } return hi;
+}
+function compute(){
+  const s=S.sMode==="eur"?sPourTontines(S.p,S.tAmt):S.s; S.s=s;
+  const rows=D.contrats.map(c=>{ const x=S.oct?sortieOct(c,S.p):sortieFE(c,S.p,s), sp=S.oct?{M:c.O+x,St:x,Rt:c.O}:split(c,x,s), Fn=c.F-x, Vn=c.V-sp.Rt;
+    const uc0=1-c.F/c.V, uc2=1-Fn/Vn, t0=rate(uc0,c.V), t2=rate(uc2,Vn);
+    const uc1=1-c.F/(c.V-c.O), t1=rate(uc1,c.V-c.O);
+    return {c,x,...sp,Fn,Vn,uc0,uc1,uc2,t0,t1,t2,i0:c.F*t0/100,i1:c.F*t1/100,i2:Fn*t2/100}; });
+  const sum=k=>rows.reduce((a,r)=>a+r[k],0);
+  const m={rows,s,V:rows.reduce((a,r)=>a+r.c.V,0),F:rows.reduce((a,r)=>a+r.c.F,0),O:rows.reduce((a,r)=>a+r.c.O,0),
+    X:sum("x"),M:sum("M"),St:sum("St"),Rt:sum("Rt"),Fn:sum("Fn"),Vn:sum("Vn"),I0:sum("i0"),I1:sum("i1"),I2:sum("i2")};
+  m.T0=m.F?m.I0/m.F*100:0; m.T1=m.F?m.I1/m.F*100:0; m.T2=m.Fn?m.I2/m.Fn*100:0;
+  // tontines
+  m.ys=[...S.years].sort((a,b)=>a-b); m.add={};
+  if(m.ys.length&&m.Rt){ const base=Math.floor(m.Rt/m.ys.length); m.ys.forEach((y,i)=>m.add[y]=base+(i===m.ys.length-1?m.Rt-base*m.ys.length:0)); }
+  m.app={}; m.A=0;
+  S.apports.forEach(a=>{ const ys=[...a.years].sort((x,y)=>x-y); if(!ys.length||!a.amount) return;
+    const tot=a.mode==="total"?a.amount:a.amount*ys.length, base=Math.floor(tot/ys.length);
+    ys.forEach((y,i)=>{ const v=base+(i===ys.length-1?tot-base*ys.length:0); m.app[y]=(m.app[y]||0)+v; }); m.A+=tot; });
+  m.T0t=Object.values(D.tontines).reduce((a,b)=>a+b,0);
+  m.addT=(m.ys.length?m.Rt:0)+m.A; m.T1t=m.T0t+m.addT;
+  const ex=Object.keys(D.tontines).map(Number);
+  m.yearsAfter=[...new Set([...ex,...Object.keys(m.add).map(Number),...Object.keys(m.app).map(Number)])].sort((a,b)=>a-b);
+  return m;
+}
+
+/* ===== Animations ===== */
+const TW=new Map();
+function anim(el,to,fmt,from){ if(!el) return; const f0=from!==undefined?from:(TW.has(el)?TW.get(el):to); TW.set(el,to);
+  if(NOANIM||f0===to){ el.textContent=fmt(to); return; }
+  const t0=performance.now(), dur=700;
+  const step=t=>{ if(TW.get(el)!==to) return; const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3); el.textContent=fmt(f0+(to-f0)*e); if(k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step); }
+function w(id,v,label){ const e=$(id); v=Math.max(0,v); e.style.width=(v*100)+"%"; if(label!==undefined) e.textContent=v>=.07?label:""; }
+
+/* ===== Rendu ===== */
+function render(){
+  const m=compute(), q=S.p/100, ratio0=m.F/m.V, ratio2=m.Fn/m.Vn, gaps=gapYears();
+  const up=m.T2>m.T0+1e-9, yTxt=m.ys.length?listFr(m.ys.map(String)):"à choisir";
+  // hero
+  anim($("h-t0"),m.T0,tx); anim($("h-t2"),m.T2,tx);
+  $("h-t-s").textContent="fonds euros ramené de "+pct(ratio0,0)+" à "+pct(ratio2,0)+" du contrat";
+  const iUp=m.I2>=m.I0; $("h-i-l").textContent=iUp?"Intérêts annuels estimés du fonds euros":"Capital réorienté"; $("h-i0").style.display=$("h-i0").nextElementSibling.style.display=iUp?"":"none";
+  anim($("h-i0"),m.I0,eur); anim($("h-i2"),iUp?m.I2:m.M,eur);
+  $("h-i-s").textContent=!iUp?(m.O?"OCT "+eur(m.O)+" + fonds euros "+eur(m.X):"sortie partielle du fonds euros"):(m.I2>=m.I0?"+ "+eur(m.I2-m.I0)+" par an":"− "+eur(m.I0-m.I2)+" par an")+", à barème constant";
+  const n0=Object.keys(D.tontines).length, n1=m.yearsAfter.length;
+  $("h-e0").textContent=n0; anim($("h-e2"),n1,v=>Math.round(v)+"");
+  const filled=gaps.filter(y=>m.add[y]||m.app[y]);
+  $("h-e-s").textContent=filled.length?(filled.length>1?"années ":"année ")+listFr(filled.map(String))+" comblée"+(filled.length>1?"s":""):"calendrier inchangé";
+  // constat
+  $("c-fe").innerHTML=pct(ratio0,0)+"<small> du contrat en fonds euros</small>";
+  w("c-bar-f",ratio0); w("c-bar-u",1-ratio0);
+  $("c-fe-t").textContent=(BAREME[tierIdx(1-ratio0)].min===0?"Avec seulement "+pct(1-ratio0,0)+" d’unités de compte, votre fonds euros est servi au taux le plus bas du barème : ":"Avec "+pct(1-ratio0,0)+" d’unités de compte, votre fonds euros est servi à ")+tx(m.T0)+" (barème 2025)."+(INF&&m.T0<INF.taux?" C’est moins que l’inflation ("+tx1(INF.taux)+" sur un an) : votre épargne sécurisée perd du pouvoir d’achat.":"")+(m.O?" Les Obligations Court Terme ("+eur(m.O)+") rapportent peu face à l’inflation.":"");
+  // proposition
+  $("p-lead").textContent="Une seule opération en "+(D.calendrier_mois||"décembre")+", trois effets : "+(up?"un meilleur taux sur votre fonds euros":"un fonds euros dans la bonne tranche")+(m.St?", un support à horizon dans votre contrat":"")+(m.Rt&&m.ys.length?", une échéance de tontine en plus":"")+".";
+  $("p-f").textContent=eur(m.F); $("p-f-t").textContent=pct(ratio0)+" de "+(D.contrats.length>1?"vos contrats":"votre contrat")+" ("+eur(m.V)+"), servi à "+tx(m.T0)+"."+(m.O?" S’y ajoutent "+eur(m.O)+" d’Obligations Court Terme.":"");
+  $("s1-h").textContent=m.O&&!m.X?"Sortir les OCT":m.O?"Sortir les OCT et alléger le fonds euros":m.St?"Alléger le fonds euros":"Racheter une partie du fonds euros";
+  $("s1-t").textContent=(m.O&&!m.X?"Sortie des Obligations Court Terme ("+eur(m.O)+"), sans toucher au fonds euros":m.O?"Sortie des Obligations Court Terme ("+eur(m.O)+") et de "+eur(m.X)+" de fonds euros":(m.St?"Sortie de ":"Rachat de ")+eur(m.X))+" : le fonds euros passe à "+pct(ratio2)+" et "+(up?"accède à la tranche à "+tx(m.T2):"reste dans la tranche à "+tx(m.T2))+"."+(m.O&&m.T1<m.T0-1e-9?" Sortir seulement les OCT ferait tomber le taux à "+tx(m.T1)+".":"");
+  anim($("s1-v"),m.M,eur);
+  $("s2").classList.toggle("off",!m.St); $("s2-h").textContent="Arbitrer "+SNV;
+  $("s2-t").textContent=m.St?eur(m.St)+" restent investis dans votre contrat"+(D.structure.detail?" ("+D.structure.detail.replace(/\.$/,"")+")":"")+" : objectif, un rendement supérieur au fonds euros, sans garantie en capital.":"Aucun arbitrage avec ce réglage.";
+  anim($("s2-v"),m.St,eur);
+  $("s3").classList.toggle("off",!m.Rt);
+  $("s3-h").textContent=m.ys.length>1?"Abonder vos tontines "+yTxt:"Ouvrir une tontine "+(m.ys[0]||"");
+  $("s3-t").textContent=m.Rt?eur(m.Rt)+" rachetés et versés"+(gaps.some(y=>m.add[y])?" pour combler une année sans échéance":"")+".":"Aucun rachat avec ce réglage : tout reste dans le contrat.";
+  anim($("s3-v"),m.Rt,eur);
+  $("legal-op").textContent=(m.O?"Les Obligations Court Terme sortent en totalité. ":"")+"Montants bruts, à recalculer à la date de l’opération. Les rachats partiels sont soumis à la fiscalité de l’assurance-vie selon l’ancienneté du contrat et les primes versées, ainsi qu’aux prélèvements sociaux sur la part de gains ; le montant net réinvesti peut être inférieur au rachat brut. Les supports à horizon conservés présentent un risque de perte en capital."+(m.St?" La part arbitrée "+SNV+" reste au sein du contrat : ce n’est pas un rachat et elle n’est pas imposée à ce titre ; d’éventuels frais d’arbitrage et les conditions de commercialisation du support (période, enveloppe, montant minimum) sont à confirmer. Un produit structuré présente un risque de perte en capital, en cours de vie comme à l’échéance, et un risque de défaut de l’émetteur ou du garant de la formule.":"");
+  // simulateur
+  $("p").value=S.p; $("p-val").textContent=pct(q,S.p%1?1:0);
+  document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("on",+b.dataset.p===S.p));
+  $("s-oct").classList.toggle("on",S.oct); $("s-oct").setAttribute("aria-pressed",S.oct);
+  $("s").value=Math.round(m.s*100);
+  anim($("s-t"),m.Rt,eur); anim($("s-d"),m.St,eur);
+  if(document.activeElement!==$("s-amt")) $("s-amt").value=Math.round(m.Rt/100);
+  if(m.O) $("s-octd").textContent=(D.contrats.length>1?m.rows.filter(r=>r.c.O).map(r=>r.c.nom+" : "+eur(r.c.O)).join(" · ")+" d’OCT":eur(m.O)+" d’OCT")+" en tontines · "+(S.oct?eur(m.X)+" de fonds euros":"le fonds euros allégé")+" → "+SN;
+  $("hyp-print").textContent="Réglages retenus : "+"fonds euros visé "+pct(q,S.p%1?1:0)+(S.oct?" · OCT → tontines, fonds euros allégé → "+SN:"")+" · capital réorienté "+eur(m.M)+" dont "+eur(m.Rt)+" en tontines et "+eur(m.St)+" en "+SN+".";
+  $("v0").textContent=eur(m.V); $("v1").textContent=eur(m.Vn);
+  w("b0f",ratio0,pct(ratio0,0)); w("b0u",1-ratio0,pct(1-ratio0,0));
+  const rs=m.St/m.Vn; w("b1f",ratio2,pct(ratio2,0)); w("b1s",rs,pct(rs,0)); w("b1u",1-ratio2-rs,pct(1-ratio2-rs,0));
+  $("key-s").style.display=m.St?"":"none";
+  const now=new Set(m.rows.map(r=>tierIdx(r.uc0))), tgt=new Set(m.rows.map(r=>tierIdx(r.uc2))), cols=[...new Set(m.rows.map(r=>r.Vn<15000000?0:1))].sort();
+  $("ladder").innerHTML=BAREME.map((b,i)=>'<div class="rung'+(now.has(i)?" now":"")+(tgt.has(i)?" tgt":"")+'"><span>'+esc(b.lab)+' d’UC</span><span class="r">'+cols.map(j=>tx(b.r[j])).join(" / ")+'</span><span class="m">'+(now.has(i)?'<span class="a">Aujourd’hui</span>':"")+(tgt.has(i)?'<span class="b">Proposition</span>':"")+'</span></div>').join("");
+  if(INF){ const tag=(l,v)=>'<span class="tg '+(v>INF.taux?"up":"dn")+'">'+l+" "+tx(v)+(v>INF.taux?" : au-dessus":" : en dessous")+'</span>';
+    $("infl").innerHTML='Inflation sur un an : <b>'+tx1(INF.taux)+'</b> <span style="color:var(--muted);font-size:.78rem">('+esc(INF.source||"")+')</span><br>'+tag("Aujourd’hui",m.T0)+tag("Proposition",m.T2); }
+  else $("infl").style.display="none";
+  $("lad-enc").textContent=cols.length>1?"encours inférieur / supérieur à 150 000 €":cols[0]?"encours supérieur à 150 000 €":"encours inférieur à 150 000 €";
+  // échéances
+  renderTontines(m,gaps);
+  // synthèse
+  renderSynth(m,ratio0,ratio2,up);
+}
+
+function gapYears(){ const ex=Object.keys(D.tontines).map(Number), lo=Math.min(...ex), hi=Math.max(...ex), g=[]; for(let y=lo;y<=hi;y++) if(!D.tontines[y]) g.push(y); return g; }
+
+function renderTontines(m,gaps){
+  const ex=Object.keys(D.tontines).map(Number);
+  $("e-lead").textContent="Vos "+ex.length+" échéances actuelles s’étalent de "+Math.min(...ex)+" à "+Math.max(...ex)+(gaps.length?", avec "+(gaps.length>1?"deux années vides : ":"une année vide : ")+listFr(gaps.map(String)):"")+". "+(m.ys.length&&m.Rt?"Le rachat vient "+(m.ys.every(y=>!D.tontines[y])?"ouvrir ":"abonder ")+(m.ys.length>1?"les échéances ":"l’échéance ")+listFr(m.ys.map(String))+".":"");
+  const ch=$("chips"); ch.innerHTML="";
+  D.annees.forEach(y=>{ const b=document.createElement("button"); b.className="chip"+(D.tontines[y]?" has":"")+(S.years.has(y)?" on":""); b.textContent=y; if(D.annees_info&&D.annees_info[y]) b.title=D.annees_info[y];
+    b.onclick=()=>{ S.years.has(y)?S.years.delete(y):S.years.add(y); render(); }; ch.appendChild(b); });
+  const ap=$("apports"); ap.innerHTML="";
+  S.apports.forEach((a,i)=>{ const d=document.createElement("div"); d.className="ap";
+    const n=a.years.size, tot=a.mode==="total"?a.amount:a.amount*n;
+    d.innerHTML='<div class="row"><select><option value="per"'+(a.mode!=="total"?" selected":"")+'>Par année</option><option value="total"'+(a.mode==="total"?" selected":"")+'>Total à répartir</option></select><input value="'+Math.round(a.amount/100)+'" inputmode="decimal"> € <span style="color:var(--muted)">'+n+' année'+(n>1?'s':'')+' · total '+eur(tot)+'</span><button class="x" aria-label="Supprimer">✕</button></div><div class="chips"></div>';
+    const cc=d.querySelector(".chips");
+    D.annees.forEach(y=>{ const b=document.createElement("button"); b.className="chip g"+(D.tontines[y]?" has":"")+(a.years.has(y)?" on":""); b.textContent=y; if(D.annees_info&&D.annees_info[y]) b.title=D.annees_info[y];
+      b.onclick=()=>{ a.years.has(y)?a.years.delete(y):a.years.add(y); render(); }; cc.appendChild(b); });
+    d.querySelector("select").onchange=e=>{a.mode=e.target.value;render();};
+    d.querySelector("input").onchange=e=>{const v=parseFloat(e.target.value.replace(/[^\d,.-]/g,"").replace(",","."));a.amount=isFinite(v)&&v>0?Math.round(v*100):0;render();};
+    d.querySelector(".x").onclick=()=>{S.apports.splice(i,1);render();};
+    ap.appendChild(d); });
+  // graphique
+  const all=[...ex,...Object.keys(m.add).map(Number),...Object.keys(m.app).map(Number)];
+  const y0=Math.min(...all), y1=Math.max(...all), years=[]; for(let y=y0;y<=y1;y++) years.push(y);
+  const tot=y=>(D.tontines[y]||0)+(m.add[y]||0)+(m.app[y]||0), mx=Math.max(...years.map(tot),1), H=240;
+  const casc=$("casc"), yrs=$("yrs");
+  if(casc.children.length!==years.length||casc.dataset.k!==years.join()){ casc.dataset.k=years.join();
+    casc.innerHTML=years.map(y=>'<div class="col" data-y="'+y+'"><span class="lbl"></span><div class="stk"><div class="e"></div><div class="r"></div><div class="a"></div></div><div class="empty"></div></div>').join(""); }
+  years.forEach((y,i)=>{ const c=casc.children[i], t=tot(y);
+    c.querySelector(".lbl").textContent=t?(Math.round(t/100000*10)/10).toString().replace(".",","):"";
+    const hh=v=>Math.max(0,v/mx*H)+"px";
+    c.querySelector(".e").style.height=hh(D.tontines[y]||0); c.querySelector(".r").style.height=hh(m.add[y]||0); c.querySelector(".a").style.height=hh(m.app[y]||0);
+    c.querySelector(".empty").style.display=t?"none":"block"; c.querySelector(".lbl").style.color=(m.add[y]||m.app[y])&&!D.tontines[y]?"#9a7412":"var(--navy)"; });
+  yrs.innerHTML=years.map(y=>{ const nw=!D.tontines[y]&&(m.add[y]||m.app[y]); return '<span class="'+(nw?"new":"")+'">'+y+(nw?"<small>nouvelle</small>":(!tot(y)?"<small>vide</small>":""))+'</span>'; }).join("");
+  $("key-a").style.display=m.A?"":"none";
+  anim($("t0"),m.T0t,eur); anim($("t-add"),m.addT,v=>"+ "+eur(v)); anim($("t1"),m.T1t,eur);
+  $("t-add-l").textContent=m.A?"Rachat "+eur(m.ys.length?m.Rt:0)+" + apports "+eur(m.A):"Versements issus du rachat";
+}
+
+function miniCasc(m,H){
+  const ex=Object.keys(D.tontines).map(Number), all=[...ex,...Object.keys(m.add).map(Number),...Object.keys(m.app).map(Number)];
+  const y0=Math.min(...all), y1=Math.max(...all), ys=[]; for(let y=y0;y<=y1;y++) ys.push(y);
+  const tot=y=>(D.tontines[y]||0)+(m.add[y]||0)+(m.app[y]||0), mx=Math.max(...ys.map(tot),1), h=v=>(v/mx*H).toFixed(1)+"px";
+  const col=y=>{ const t=tot(y); return '<div class="c"><b style="color:'+(t&&!D.tontines[y]?"#9a7412":"var(--navy)")+'">'+(t?(Math.round(t/100000*10)/10).toString().replace(".",","):"")+'</b>'+(t?'<div><i class="e" style="height:'+h(D.tontines[y]||0)+'"></i><i class="r" style="height:'+h(m.add[y]||0)+'"></i><i class="a" style="height:'+h(m.app[y]||0)+'"></i></div>':'<div class="v"></div>')+'</div>'; };
+  return '<div class="mcasc" style="height:'+(H+36)+'px">'+ys.map(col).join("")+'</div><div class="myrs">'+ys.map(y=>'<span class="'+(!D.tontines[y]&&tot(y)?"n":"")+'">'+y+'</span>').join("")+'</div>'+
+    '<div class="mkey"><span><i style="background:var(--navy)"></i>Déjà en place</span>'+(m.ys.length&&m.Rt?'<span><i style="background:var(--yellow)"></i>Issu de votre contrat (rachat)</span>':'')+(m.A?'<span><i style="background:var(--green)"></i>Versement complémentaire</span>':'')+'<span>En milliers d’euros, versements bruts sans projection de rendement.</span></div>';
+}
+function renderSynth(m,ratio0,ratio2,up){
+  $("mcasc").innerHTML=miniCasc(m,150);
+  const tile=(c,l,v,s)=>'<div class="tile '+c+'"><small>'+l+'</small><strong>'+v+'</strong><span>'+s+'</span></div>';
+  $("tiles").innerHTML=
+    tile("","Capital réorienté",eur(m.M),(m.Rt?"tontines "+eur(m.Rt):"")+(m.Rt&&m.St?" · ":"")+(m.St?SN+" "+eur(m.St):""))+
+    tile("t","Taux du fonds euros*",tx(m.T2),up?"contre "+tx(m.T0)+" aujourd’hui":"tranche préservée")+
+    tile("n","Fonds euros après",pct(ratio2,0),eur(m.Fn)+" garantis, contre "+pct(ratio0,0))+
+    tile("g","Tontines",eur(m.T1t),(m.ys.length&&m.Rt?"+ "+listFr(m.ys.map(String)):"")+(m.A?" · apport "+eur(m.A):"")||"inchangées");
+  const G0=m.V+m.T0t, G1=m.Vn+m.T1t;
+  $("ba").innerHTML='<thead><tr><th>Enveloppe</th><th>Avant</th><th>Après</th></tr></thead><tbody>'+
+    '<tr><td>Assurance-vie</td><td>'+eur(m.V)+'</td><td>'+eur(m.Vn)+'</td></tr>'+
+    '<tr class="sub"><td>dont fonds euros</td><td>'+eur(m.F)+'</td><td>'+eur(m.Fn)+'</td></tr>'+
+    (m.St?'<tr class="sub"><td>dont '+esc(SN)+'</td><td>—</td><td>'+eur(m.St)+'</td></tr>':'')+
+    '<tr><td>Tontines</td><td>'+eur(m.T0t)+'</td><td>'+eur(m.T1t)+'</td></tr>'+
+    '<tr class="tt"><td>Total</td><td>'+eur(G0)+'</td><td>'+eur(G1)+'</td></tr></tbody>';
+  $("ba-note").textContent=(m.A?"La hausse du total correspond à l’apport complémentaire de "+eur(m.A)+".":"Le total reste identique : rien ne sort de votre patrimoine.")+" Hors frais et fiscalité.";
+  $("why").innerHTML=
+    '<div><b>Une longueur d’avance sur l’inflation</b><p>'+(up?"Votre fonds euros passe de "+tx(m.T0)+" à "+tx(m.T2):"Votre fonds euros reste à "+tx(m.T2))+(INF?(m.T2>INF.taux?", au-dessus d’une inflation de "+tx1(INF.taux)+(m.T0<INF.taux?" qu’il ne couvrait plus":""):", face à une inflation de "+tx1(INF.taux)):"")+"."+(m.St?" "+CAP(SN)+" : la recherche d’un rendement supérieur, sans garantie en capital.":"")+'</p></div>'+
+    '<div><b>Sécurité</b><p>'+eur(m.Fn)+' restent sur le fonds euros, garanti en capital par l’assureur ; vos supports à horizon sont conservés.</p></div>'+
+    '<div><b>Disponibilités</b><p>'+(m.ys.length&&m.Rt?"Une échéance de tontine en "+listFr(m.ys.map(String))+" comble le calendrier : vos sorties sont mieux réparties dans le temps.":"Votre calendrier de tontines reste inchangé.")+'</p></div>';
+}
+
+/* ===== Petits graphiques fixes ===== */
+function spark(){ const p=D.oat||[]; if(p.length<2) return; const W=320,H=78,L=8,R=8,T=16,B=60, v=p.map(x=>x[1]), lo=Math.min(...v)-.3, hi=Math.max(...v)+.2;
+  const X=i=>L+i*(W-L-R)/(p.length-1), Y=x=>B-(x-lo)/(hi-lo)*(B-T);
+  const d=p.map((x,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(x[1]).toFixed(1)).join(" ");
+  let s='<path d="'+d+' L'+X(p.length-1)+' '+B+' L'+X(0)+' '+B+'Z" fill="rgba(182,130,57,.12)"/><path d="'+d+'" fill="none" stroke="#b68239" stroke-width="2.2"/>';
+  p.forEach((x,i)=>{ const hl=i===0||i===p.length-1||x[1]===Math.max(...v); if(hl){ s+='<circle cx="'+X(i)+'" cy="'+Y(x[1])+'" r="3.5" fill="#14283a"/><text x="'+X(i)+'" y="'+(Y(x[1])-6)+'" text-anchor="'+(i===0?"start":i===p.length-1?"end":"middle")+'">'+x[1].toFixed(2).replace(".",",")+'</text>'; } });
+  s+='<text x="'+L+'" y="74">'+p[0][0]+'</text><text x="'+(W-R)+'" y="74" text-anchor="end">'+p[p.length-1][0]+'</text>';
+  $("spark").innerHTML=s; }
+function constatTontines(){ const ex=Object.keys(D.tontines).map(Number), g=gapYears(), lo=Math.min(...ex), hi=Math.max(...ex);
+  if(!g.length){ $("c-gap").closest(".fact").querySelector("h3").textContent="Un calendrier à prolonger"; $("c-gap").innerHTML=ex.length+"<small> échéances aujourd’hui</small>"; }
+  else $("c-gap").innerHTML=g.length+"<small> année"+(g.length>1?"s":"")+" sans échéance</small>";
+  let s=""; for(let y=lo;y<=hi;y++) s+='<span class="'+(D.tontines[y]?"":"gap")+'">'+String(y).slice(2)+'</span>'; $("c-dots").innerHTML=s;
+  $("c-gap-t").textContent=ex.length+" tontines pour "+eur(Object.values(D.tontines).reduce((a,b)=>a+b,0))+", de "+lo+" à "+hi+(g.length?" : rien en "+listFr(g.map(String))+".":"."); }
+
+/* ===== Contrôles ===== */
+(D.presets||[38,48,D.cible]).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>b-a).slice(0,3).forEach(v=>{ const b=document.createElement("button"); b.dataset.p=v;
+  const t=BAREME[tierIdx(1-v/100)]; b.innerHTML=v+NB+"% de fonds euros<small>tranche à "+tx(t.r[0])+"</small>"; b.onclick=()=>{S.p=v;render();}; $("presets").appendChild(b); });
+(()=>{ const c=D.curseur||{min:35,max:60}, r=$("p"); r.min=c.min; r.max=c.max; const st=(c.max-c.min)/5;
+  $("p-ticks").innerHTML=[0,1,2,3,4,5].map(i=>"<span>"+(c.min+i*st)+NB+"%</span>").join(""); })();
+$("p").addEventListener("input",e=>{S.p=+e.target.value;render();});
+$("s").addEventListener("input",e=>{S.oct=false;S.octPrev=null;S.sMode="pct";S.s=+e.target.value/100;render();});
+$("s-amt").addEventListener("change",e=>{const v=parseFloat(e.target.value.replace(/\s/g,"").replace(/[^\d,.-]/g,"").replace(",","."));S.oct=false;S.octPrev=null;S.sMode="eur";S.tAmt=isFinite(v)&&v>0?Math.round(v*100):0;render();});
+$("s-oct").onclick=()=>{ if(S.oct){ const b=S.octPrev||{s:DEF.s,sMode:DEF.sMode,tAmt:DEF.tAmt}; S.oct=false; S.sMode=b.sMode; S.s=b.s; S.tAmt=b.tAmt; S.octPrev=null; }
+  else { S.octPrev={s:S.s,sMode:S.sMode,tAmt:S.tAmt}; S.oct=true; } render(); };
+$("reset").onclick=()=>{S.oct=false;S.octPrev=null;S.p=DEF.p;S.s=DEF.s;S.sMode=DEF.sMode;S.tAmt=DEF.tAmt;S.years=new Set(DEF.years);render();};
+$("add").onclick=()=>{ S.apports.push({years:new Set([[...S.years].sort()[0]||D.annees[0]]),amount:500000,mode:"per"}); render(); };
+
+/* ===== Navigation, révélation, présentation ===== */
+const SECS=["hero","constat","proposition","simulateur","echeances","synthese"];
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target);} }),{threshold:.12});
+document.querySelectorAll(".rv").forEach(el=>io.observe(el));
+function curIdx(){ let k=0; SECS.forEach((id,i)=>{ if($(id).getBoundingClientRect().top<=window.innerHeight*.4) k=i; }); return k; }
+window.addEventListener("scroll",()=>{ const h=document.documentElement; $("progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";
+  const k=curIdx(); document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+SECS[k])); },{passive:true});
+const go=d=>{ const k=Math.max(0,Math.min(SECS.length-1,curIdx()+d)); const el=$(SECS[k]); window.scrollTo({top:el.offsetTop-(k?58:0),behavior:"smooth"}); };
+function presentOn(on){ document.body.classList.toggle("present",on); $("present").textContent=on?"Quitter la présentation":"Mode présentation";
+  try{ if(on&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); else if(!on&&document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
+$("present").onclick=()=>presentOn(!document.body.classList.contains("present"));
+$("next").onclick=()=>go(1); $("prev").onclick=()=>go(-1); $("quit").onclick=()=>presentOn(false);
+document.addEventListener("keydown",e=>{ if(!document.body.classList.contains("present")||/INPUT|SELECT/.test(e.target.tagName)) return;
+  if(["ArrowDown","PageDown"," ","ArrowRight"].includes(e.key)){e.preventDefault();go(1);} else if(["ArrowUp","PageUp","ArrowLeft"].includes(e.key)){e.preventDefault();go(-1);} else if(e.key==="Escape") presentOn(false); });
+document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement&&document.body.classList.contains("present")) presentOn(false); });
+
+/* ===== PDF ===== */
+let ORIENT="landscape", DL=null;
+try{ if(window.claude&&typeof window.claude.use==="function") window.claude.use("downloads").then(d=>{DL=d||null;}).catch(()=>{}); }catch(e){}
+const FNAME="Proposition "+D.prenom+" - "+D.date_fichier;
+document.querySelectorAll("#orient button").forEach(b=>b.onclick=()=>{ORIENT=b.dataset.o;document.querySelectorAll("#orient button").forEach(x=>x.classList.toggle("on",x===b));});
+function loadScript(src){ return new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>ko(new Error("chargement")); document.head.appendChild(s); }); }
+async function pdf(){
+  const msg=$("pdfmsg"), btn=$("pdf"); btn.disabled=true; msg.textContent="Création du PDF…";
+  try{
+    try{ if(!window.html2canvas) await loadScript("/static/vendor/html2canvas.min.js");
+         if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript("/static/vendor/jspdf.umd.min.js"); }
+    catch(err){ msg.textContent=""; btn.disabled=false; window.print(); return; }
+    const land=ORIENT==="landscape";
+    document.body.classList.add("pdfmode"); NOANIM=true; render(); document.querySelectorAll(".rv").forEach(e=>e.classList.add("in"));
+    const pages=land?[["#hero"],["#constat"],["#proposition"],["#simulateur"],["#echeances"],["#synthese .head","#syn1"]]
+                    :[["#hero","#constat"],["#proposition","#simulateur"],["#echeances"],["#synthese .head","#syn1"]];
+    const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:land?"landscape":"portrait",compress:true});
+    const PW=land?297:210,PH=land?210:297,MX=land?14:12,MY=13,CW=PW-2*MX,CH=PH-2*MY-6,GAP=3;
+    for(let i=0;i<pages.length;i++){
+      msg.textContent="Création du PDF… page "+(i+1)+" sur "+pages.length;
+      const shots=[];
+      for(const sel of pages[i]){ const el=document.querySelector(sel); if(!el||!el.offsetHeight) continue;
+        shots.push(await window.html2canvas(el,{scale:2.6,backgroundColor:sel==="#hero"?"#14283a":"#f6f1e8",windowWidth:land?1380:1100,useCORS:true,logging:false})); }
+      const hs=shots.map(c=>c.height*CW/c.width), tot=hs.reduce((a,b)=>a+b,0)+GAP*(shots.length-1), k=Math.min(1,CH/tot);
+      if(i) doc.addPage(); doc.setFillColor(246,241,232); doc.rect(0,0,PW,PH,"F");
+      let y=MY+Math.max(0,(CH-tot*k)/2);
+      shots.forEach((c,j)=>{ const ww=CW*k,h=hs[j]*k; doc.addImage(c.toDataURL("image/jpeg",.97),"JPEG",MX+(CW-ww)/2,y,ww,h,undefined,"FAST"); y+=h+GAP*k; });
+    }
+    const n=doc.getNumberOfPages();
+    for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(125,138,144);
+      doc.text("Document non contractuel, strictement personnel - Simulation indicative hors frais, fiscalité et variations des marchés - M. Guyot, agent général, ORIAS n° 23005646",MX,PH-6);
+      doc.text(i+" / "+n,PW-MX,PH-6,{align:"right"}); }
+    if(DL) await DL.save({filename:FNAME+".pdf",data:doc.output("blob")}); else doc.save(FNAME+".pdf");
+    msg.textContent="PDF prêt : "+FNAME+".pdf";
+  }catch(e){ msg.textContent="Le PDF n’a pas pu être créé. Utilisez Fichier > Imprimer > Enregistrer en PDF."; }
+  finally{ document.body.classList.remove("pdfmode"); NOANIM=false; btn.disabled=false; }
+}
+$("pdf").onclick=pdf;
+
+/* ===== Récapitulatif client (une page) : uniquement les actions retenues ===== */
+function recapHTML(){
+  const m=compute(), ratio0=m.F/m.V, ratio2=m.Fn/m.Vn, many=D.contrats.length>1, rows=[]; let k=0;
+  const nm=r=>many?" · "+esc(r.c.nom):"";
+  const line=(t,s,a,g)=>rows.push('<tr'+(g?' class="g"':'')+'><td class="n"><b>'+(++k)+'</b></td><td><b>'+t+'</b><small>'+s+'</small></td><td class="a">'+eur(a)+'</td></tr>');
+  m.rows.forEach(r=>{ if(r.c.O) line("Sortie des Obligations Court Terme"+nm(r),"en totalité",r.c.O); });
+  m.rows.forEach(r=>{ if(r.x) line((m.St?"Sortie partielle":"Rachat partiel")+" du fonds euros"+nm(r),"le fonds euros passe de "+pct(r.c.F/r.c.V,0)+" à "+pct(r.Fn/r.Vn,0)+" du contrat",r.x); });
+  m.rows.forEach(r=>{ if(r.St) line("Arbitrage "+esc(SNV)+nm(r),"reste investi dans votre contrat d’assurance-vie",r.St); });
+  m.ys.forEach(y=>{ if(m.add[y]) line("Versement en tontine, échéance "+y,(D.tontines[y]?"renforce l’échéance existante":"nouvelle échéance")+" · issu du rachat",m.add[y]); });
+  Object.keys(m.app).map(Number).sort((a,b)=>a-b).forEach(y=>line("Versement complémentaire en tontine, échéance "+y,"épargne nouvelle",m.app[y],true));
+  const bx=(l,a,b,s)=>'<div class="bx"><small>'+l+'</small><b>'+a+' → '+b+'</b><span>'+s+'</span></div>';
+  const vig=['Montants bruts, recalculés le jour de l’opération ; fiscalité et prélèvements sociaux selon le contrat.',
+    'Taux du fonds euros indicatif (barème 2025, fixé chaque année par l’assureur) : il dépend de la part moyenne d’unités de compte et n’est pas garanti.'];
+  if(m.St) vig.push(esc(CAP(SN))+' : sans garantie en capital de l’assureur, risque de perte en cours de vie et à l’échéance, risque de défaut de l’émetteur ou du garant.');
+  if(m.addT) vig.push('Tontines : capital immobilisé jusqu’au terme, montant final garanti ni en capital ni en rendement.');
+  return '<div class="rh"><div class="brand"><i>MG</i>Agence Guyot</div><span>'+esc(D.date_document_long)+'</span></div>'+
+   '<h1>Récapitulatif de nos décisions</h1><p class="sub">'+esc(D.prenom)+' · '+esc(D.perimetre)+'</p>'+
+   '<h2>Les opérations retenues</h2><table>'+rows.join("")+'</table>'+
+   '<h2>Ce que cela change</h2><div class="boxes">'+
+     bx("Fonds euros",pct(ratio0,0),pct(ratio2,0),eur(m.Fn)+" garantis")+
+     bx("Taux du fonds euros*",tx(m.T0),tx(m.T2),INF?"inflation "+tx1(INF.taux)+" sur un an":"barème 2025, indicatif")+
+     bx("Intérêts estimés / an",eur(m.I0),eur(m.I2),"à barème constant")+
+     bx("Encours de tontines",eur(m.T0t),eur(m.T1t),m.yearsAfter.length+" échéances")+'</div>'+
+   '<h2>Calendrier</h2><div class="cal">'+esc(D.calendrier_court)+(D.prochain_point?'<br><b>Prochain point de suivi :</b> '+esc(D.prochain_point)+'.':'')+'</div>'+
+   '<h2>À savoir</h2><ul>'+vig.map(v=>'<li>'+v+'</li>').join("")+'</ul>'+
+   '<h2>Votre calendrier de tontines</h2>'+miniCasc(m,120)+
+   '<p class="foot">Document récapitulatif strictement personnel, non contractuel. Toute opération suppose la mise à jour de votre profil et de vos objectifs et la remise des documents d’informations clés des supports concernés ; la décision finale vous appartient. Mickaël Guyot, agent général, ORIAS n° 23005646 (www.orias.fr).</p>';
+}
+async function recapPDF(){
+  const msg=$("pdfmsg"), btn=$("recap-btn"), el=$("recap"); btn.disabled=true; msg.textContent="Création du récapitulatif…";
+  el.innerHTML=recapHTML();
+  try{
+    try{ if(!window.html2canvas) await loadScript("/static/vendor/html2canvas.min.js");
+         if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript("/static/vendor/jspdf.umd.min.js"); }
+    catch(err){ msg.textContent=""; btn.disabled=false; document.body.classList.add("printrecap"); window.print(); setTimeout(()=>document.body.classList.remove("printrecap"),800); return; }
+    const cv=await window.html2canvas(el,{scale:2.5,backgroundColor:"#ffffff",windowWidth:794,useCORS:true,logging:false});
+    const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});
+    let w=210, h=cv.height*w/cv.width; if(h>297){ h=297; w=cv.width*h/cv.height; }
+    doc.addImage(cv.toDataURL("image/jpeg",.94),"JPEG",(210-w)/2,0,w,h,undefined,"FAST");
+    const fn="Récapitulatif "+D.prenom+" - "+D.date_fichier+".pdf";
+    if(DL) await DL.save({filename:fn,data:doc.output("blob")}); else doc.save(fn);
+    msg.textContent="Récapitulatif prêt : "+fn;
+  }catch(e){ msg.textContent="Le récapitulatif n’a pas pu être créé."; }
+  finally{ btn.disabled=false; }
+}
+$("recap-btn").onclick=recapPDF;
+
+/* ===== Démarrage ===== */
+document.title="Proposition "+D.prenom+" · "+D.date_doc;
+$("h-date").textContent="Proposition personnalisée · "+D.date_doc;
+$("h-client").textContent="À l’attention de "+D.prenom+" · "+D.perimetre+" · valeurs au "+D.date_valeurs;
+$("f-date").textContent="Document de travail personnel · "+D.date_doc+" · simulation indicative et non contractuelle";
+if(!D.contrats.some(c=>c.O>0)) $("s-oct").style.display="none";
+$("s-dlab").firstChild.textContent=CAP(SN); $("key-sn").textContent=CAP(SN);
+spark(); constatTontines();
+NOANIM=true; render(); NOANIM=false;
+// effet d'ouverture : les chiffres clés partent de la situation actuelle
+(()=>{ const m=compute(); setTimeout(()=>{ anim($("h-t2"),m.T2,tx,m.T0); if(m.I2>=m.I0) anim($("h-i2"),m.I2,eur,m.I0); anim($("h-e2"),m.yearsAfter.length,v=>Math.round(v)+"",Object.keys(D.tontines).length); },350); })();
+</script>
+</body>
+</html>

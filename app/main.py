@@ -14,12 +14,16 @@ Règles :
 import io
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+import datetime as dt
+import html as html_lib
+import json
+
+from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import data
+from . import data, optimisation
 from .pdf import render_pdf_rentabilite
 from .sans_logo import est_mode_test
 from .timeline import frise_svg
@@ -77,6 +81,42 @@ def page_cartographie():
         media_type="text/html; charset=utf-8",
         headers={"X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "no-store"},
     )
+
+
+# --- Optimisation OCT / fonds euros → tontines ----------------------------
+
+_NOINDEX = {"X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "no-store"}
+
+
+@app.get("/optimisation")
+def page_optimisation(request: Request):
+    return templates.TemplateResponse(request, "optimisation.html",
+                                      {"contexte_defaut": optimisation.CONTEXTE_DEFAUT}, headers=_NOINDEX)
+
+
+@app.post("/api/optimisation/annees")
+def api_optimisation_annees(payload: dict):
+    try:
+        tontines = {int(t["annee"]): float(t["montant"]) for t in payload.get("tontines") or []
+                    if t.get("annee") and float(t.get("montant") or 0) > 0}
+        d = payload.get("date_operation")
+        date_op = dt.date.fromisoformat(d) if d else dt.date.today()
+    except (TypeError, ValueError, KeyError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"annees": optimisation.annees_possibles(tontines, date_op)}
+
+
+@app.post("/optimisation/presentation")
+def optimisation_presentation(payload: str = Form(...)):
+    try:
+        contenu, alertes = optimisation.construire(json.loads(payload))
+    except (ValueError, KeyError, TypeError) as e:
+        page = ('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+                '<title>Saisie incomplète</title><link rel="stylesheet" href="/static/style.css"></head><body><main>'
+                '<div class="card"><h2>Saisie incomplète</h2><p>' + html_lib.escape(str(e)) +
+                '</p><p>Ferme cet onglet et corrige le formulaire.</p></div></main></body></html>')
+        return Response(page, status_code=400, media_type="text/html; charset=utf-8", headers=_NOINDEX)
+    return Response(contenu, media_type="text/html; charset=utf-8", headers=_NOINDEX)
 
 
 # --- API rentabilité (calcul + PDF) ---------------------------------------

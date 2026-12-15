@@ -2083,6 +2083,23 @@ function synthHtml(cl){
 
 /* ===================== Fiche client (modale) ===================== */
 function fcpFlag(d){ if(!d) return `<span class="flag" style="background:#f1efe9;color:#6b6f78">non renseignée</span>`; const m=monthsBetween(d,today0()); return m>24?`<span class="flag" style="background:#fbe7e3;color:#a13c2c">${fd(d)} · ${Math.round(m)} mois</span>`:`<span class="flag" style="background:#eaf4ee;color:#2b6b4b">${fd(d)}</span>`; }
+/* ===== Optimisation fonds € (ajout Agence Guyot) : données pré-remplies pour /optimisation ===== */
+function optimData(cl){
+  const r2=v=>Math.round(v*100)/100, cy=today0().getFullYear();
+  const contrats=[], exclus=[], tontines={}; let ouv=null;
+  for(const ct of cl.contracts.values()){
+    if(!(ct.total>0.5)) continue;
+    const fam=familyOf(ct);
+    if(fam==='tont'){ if(ct.dech&&ct.dech.getFullYear()>=cy){ const y=ct.dech.getFullYear(); tontines[y]=r2((tontines[y]||0)+ct.total); } continue; }
+    if(fam!=='av'){ exclus.push((ct.prod||'Contrat')+(ct.contrat?' n° '+ct.contrat:'')); continue; }
+    let F=0,O=0; for(const [k,v] of ct.supports){ const f=S.fundMap.get(k); if(!f||!(v>0)) continue; if(f.cat==='euro') F+=v; else if(isShortBond(f)) O+=v; }
+    if(F<=0&&O<=0) continue;
+    contrats.push({nom:(ct.prod||'Assurance vie')+(ct.contrat?' n° '+ct.contrat:''),V:r2(ct.total),F:r2(F),O:r2(O)});
+    if(ct.deff) ouv=ct.deff.getFullYear();
+  }
+  const prenom=(String(cl.name||'').trim().split(/\s+/).slice(1).join(' '))||'';
+  return {client:cl.name||'',prenom,contrats,tontines,exclus,ouverture:contrats.length===1&&ouv?String(ouv):''};
+}
 function openClient(key){
   S.modalKey=key;
   const cl=S.clients.get(key); if(!cl) return;
@@ -2096,7 +2113,7 @@ function openClient(key){
     <div class="m-h"><div class="av" style="background:${avColor(cl.name)}">${esc(initials(cl.name))}</div>
       <div><h3>${esc(cl.name)}</h3><p>${cl.num?'Client n° '+esc(cl.num)+' · ':''}${esc(S.headers[S.amountCol])}</p></div>
       <button class="x" id="mx" aria-label="Fermer">×</button></div>
-    <div class="mtabs"><button data-mt="syn" class="${S.mtab!=='det'?'on':''}">Synthèse</button><button data-mt="det" class="${S.mtab==='det'?'on':''}">Détail complet</button><span class="spacer"></span><button class="btn sm" id="mPres" title="Agrandir la synthèse pour la présenter">⤢ Présenter</button></div>
+    <div class="mtabs"><button data-mt="syn" class="${S.mtab!=='det'?'on':''}">Synthèse</button><button data-mt="det" class="${S.mtab==='det'?'on':''}">Détail complet</button><span class="spacer"></span>${optimData(cl).contrats.length?'<button class="btn sm" id="mOptim" title="Ouvrir le formulaire Optimisation fonds € pré-rempli avec ce client">Optimisation fonds €</button>':''}<button class="btn sm" id="mPres" title="Agrandir la synthèse pour la présenter">⤢ Présenter</button></div>
     <div class="mt-syn ${S.mtab==='det'?'hidden':''}">${synthHtml(cl)}</div>
     <div class="mt-det ${S.mtab!=='det'?'hidden':''}">
     <div class="m-k">
@@ -2147,6 +2164,7 @@ function openClient(key){
   $('#modal').querySelectorAll('.sy-c[data-ck]').forEach(c=>c.onclick=e=>{ if(e.target.closest('[data-inv]')) return; c.classList.toggle('open'); });
   bindSynth(cl,key);
   const sg=$('#modal .sy-sign'); if(sg) sg.onclick=async()=>{ const v=await uiDialog({title:'Signature de la synthèse',msg:'Texte affiché en bas de la synthèse.',input:'Nom · fonction',value:signature(),buttons:[{v:null,l:'Annuler'},{v:true,l:'Enregistrer',primary:1}]}); if(v===null||v==='') return; store('cds_sign',v); openClient(key); };
+  if($('#mOptim')) $('#mOptim').onclick=()=>{ const d=optimData(cl); d.t=Date.now(); localStorage.setItem('optim_prefill',JSON.stringify(d)); window.location.href='/optimisation'; };
   $('#mCall').onclick=()=>{ if(!inCall(key)){ addToCall(cl,{t:'client'}); saveCalls(); } closeClient(); S.clSel=key; setView('call'); };
   $('#modal').querySelectorAll('.lnk').forEach(el=>el.onclick=()=>{closeClient();selectFund(el.dataset.k);});
   const mn=$('#mNote'); mn.onfocus=()=>setTimeout(()=>mn.scrollIntoView({block:'center',behavior:'smooth'}),250);

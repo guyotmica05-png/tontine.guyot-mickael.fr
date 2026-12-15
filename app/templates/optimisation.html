@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Tontine — Optimisation fonds euros</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    .ligne { display: grid; gap: 10px; align-items: end; margin-bottom: 10px; }
+    .ligne.ctr { grid-template-columns: 2fr 1fr 1fr 1fr 40px; }
+    .ligne.ton { grid-template-columns: 1fr 1fr 40px; max-width: 460px; }
+    .ligne .field { margin: 0; }
+    .ligne .field label { font-size: 11.5px; }
+    .suppr { background: none; border: 1px solid #ccc; color: #a3232b; border-radius: 6px; height: 40px; cursor: pointer; }
+    .ratio { font-size: 12px; color: #555; margin: -4px 0 12px; }
+    table.annees { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    table.annees th { background: var(--navy); color: #fff; text-align: left; padding: 7px 9px; font-size: 11px; text-transform: uppercase; }
+    table.annees td { padding: 7px 9px; border-bottom: 1px solid #eee; vertical-align: top; }
+    table.annees tr.non td { color: #999; }
+    table.annees tr.trou td:first-child { font-weight: 700; color: var(--warn); }
+    .ok { color: var(--ok); font-weight: 700; }
+    details.ctx summary { cursor: pointer; color: var(--navy); font-weight: 700; margin-bottom: 10px; }
+    textarea { width: 100%; min-height: 70px; padding: 9px; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
+    .alerte { background: #fff3cd; border-left: 4px solid var(--gold); padding: 10px 14px; border-radius: 4px; font-size: 13px; margin: 10px 0; }
+    .prefill { background: var(--gold-light); border-left: 4px solid var(--gold); padding: 10px 14px; border-radius: 4px; font-size: 13px; margin-bottom: 16px; }
+    @media (max-width: 720px) { .ligne.ctr { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Tontine — Agence Guyot</h1>
+    <nav>
+      <a href="/rentabilite">Rentabilité</a>
+      <a href="/fiscalite">Fiscalité de sortie</a>
+      <a href="/cartographie">Cartographie clients</a>
+      <a href="/optimisation" class="active">Optimisation fonds €</a>
+      <form method="POST" action="/logout"><button class="logout" type="submit">Se déconnecter</button></form>
+    </nav>
+  </header>
+
+  <main>
+    <form id="f" method="POST" action="/optimisation/presentation" target="_blank">
+    <input type="hidden" name="payload" id="payload" />
+
+    <div class="card">
+      <h2>Optimisation obligations court terme / fonds euros → tontines</h2>
+      <div class="note" style="margin-top:-8px; margin-bottom:16px;">
+        Sortir les obligations court terme et une partie du fonds euros pour viser une tranche de rémunération plus haute,
+        et réinvestir en tontines sur les années où la cascade a un trou. Le calcul est fait par la présentation
+        (curseurs, années, apports) ; cette page sert à saisir le dossier.
+      </div>
+      <div id="prefill" class="prefill" style="display:none"></div>
+
+      <div class="form-row">
+        <div class="field"><label for="prenom">Prénom du client (seul nom affiché)</label><input id="prenom" required /></div>
+        <div class="field"><label for="date_valeurs">Date des valeurs (relevé)</label><input type="date" id="date_valeurs" /></div>
+        <div class="field"><label for="date_operation">Date prévue de l'opération</label><input type="date" id="date_operation" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Contrats d'assurance vie</h2>
+      <div class="note" style="margin-top:-8px; margin-bottom:12px;">Assurance vie uniquement : pas de CER ni de contrat retraite. Montants en euros.</div>
+      <div id="contrats"></div>
+      <button class="btn-secondary" type="button" id="addCtr">+ Ajouter un contrat</button>
+      <div class="form-row" style="margin-top:14px">
+        <div class="field"><label for="ouverture">Année d'ouverture (un seul contrat, pour la mention fiscale)</label><input id="ouverture" inputmode="numeric" /></div>
+        <div class="field"><label for="cible">Part de fonds euros visée (%)</label><input id="cible" value="38" inputmode="decimal" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Tontines en place</h2>
+      <div class="note" style="margin-top:-8px; margin-bottom:12px;">Une ligne par échéance (année du terme) avec l'encours actuel.</div>
+      <div id="tontines"></div>
+      <button class="btn-secondary" type="button" id="addTon">+ Ajouter une échéance</button>
+
+      <h3 style="font-family:Georgia,serif;font-weight:400;color:var(--navy);margin-top:22px">Années possibles pour verser</h3>
+      <div class="note">Règles : Tontine Moyen Terme (annonce réseau du 02/12/2026) et tontine classique. Coche les années à proposer par défaut ; seules les années possibles apparaîtront dans la présentation.</div>
+      <div id="annees"></div>
+    </div>
+
+    <div class="card">
+      <h2>Répartition et suivi</h2>
+      <div class="form-row">
+        <div class="field"><label for="montant_tontines">Montant exact en tontines (€, facultatif)</label><input id="montant_tontines" inputmode="decimal" placeholder="vide = tout en tontines" /></div>
+        <div class="field"><label for="part_structure">Ou part vers produits structurés (%)</label><input id="part_structure" value="0" inputmode="decimal" /></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="structure_detail">Exemple de produit structuré (facultatif)</label><input id="structure_detail" placeholder="ex. par exemple DOP 5 ans" /></div>
+        <div class="field"><label for="prochain_point">Prochain point</label><input id="prochain_point" value="dans 3 à 4 mois" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <details class="ctx" id="ctxBox">
+        <summary>Contexte de marché (carte « Les marchés ») — <span id="ctxDate"></span></summary>
+        <div class="alerte" id="ctxAlerte"></div>
+        <div class="form-row">
+          <div class="field"><label for="taux10">Taux de l'État à 10 ans (affiché)</label><input id="taux10" /></div>
+          <div class="field"><label for="marche_date">Repères au</label><input id="marche_date" /></div>
+        </div>
+        <div class="field"><label for="marche_texte">Texte de la carte</label><textarea id="marche_texte"></textarea></div>
+        <div class="form-row">
+          <div class="field"><label for="inflation_taux">Inflation sur un an (%)</label><input id="inflation_taux" inputmode="decimal" /></div>
+          <div class="field"><label for="inflation_source">Source de l'inflation</label><input id="inflation_source" /></div>
+        </div>
+        <div class="field"><label for="oat">Courbe du taux à 10 ans (une ligne par point : libellé ; taux)</label><textarea id="oat"></textarea></div>
+        <button class="btn-secondary" type="button" id="ctxReset">Revenir aux repères par défaut</button>
+      </details>
+    </div>
+
+    <div id="erreur" class="alerte" style="display:none;color:#a3232b"></div>
+    <button class="primary" type="submit">Ouvrir la présentation client</button>
+    <div class="note" style="margin-top:10px">La présentation s'ouvre dans un nouvel onglet : curseurs, années, apports complémentaires, mode présentation et PDF (récapitulatif 1 page + présentation complète).</div>
+    </form>
+  </main>
+
+<script>
+const CTX_DEFAUT = {{ contexte_defaut | tojson }};
+const $ = id => document.getElementById(id);
+const num = v => { const x = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isFinite(x) ? x : 0; };
+const eur = v => Math.round(v).toLocaleString('fr-FR') + ' €';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let choisies = new Set();
+
+function ligneCtr(c) {
+  c = c || {};
+  const d = document.createElement('div'); d.className = 'ligne ctr';
+  d.innerHTML = `<div class="field"><label>Contrat</label><input class="nom" value="${esc(c.nom || '')}" placeholder="ex. Assurance vie n° …"></div>
+    <div class="field"><label>Valeur totale</label><input class="V" inputmode="decimal" value="${c.V ?? ''}"></div>
+    <div class="field"><label>dont fonds euros</label><input class="F" inputmode="decimal" value="${c.F ?? ''}"></div>
+    <div class="field"><label>dont oblig. court terme</label><input class="O" inputmode="decimal" value="${c.O ?? ''}"></div>
+    <button type="button" class="suppr" title="Retirer">×</button><div class="ratio" style="grid-column:1/-1"></div>`;
+  d.querySelector('.suppr').onclick = () => { d.remove(); };
+  d.oninput = () => ratio(d);
+  $('contrats').appendChild(d); ratio(d);
+}
+function ratio(d) {
+  const V = num(d.querySelector('.V').value), F = num(d.querySelector('.F').value), O = num(d.querySelector('.O').value);
+  d.querySelector('.ratio').textContent = V > 0 ? `Fonds euros ${(F / V * 100).toFixed(1).replace('.', ',')} % · obligations court terme ${(O / V * 100).toFixed(1).replace('.', ',')} % · part UC ${((1 - F / V) * 100).toFixed(1).replace('.', ',')} %` + (F + O > V ? ' — ⚠ fonds euros + OCT > valeur' : '') : '';
+}
+function ligneTon(t) {
+  t = t || {};
+  const d = document.createElement('div'); d.className = 'ligne ton';
+  d.innerHTML = `<div class="field"><label>Échéance (année)</label><input class="an" inputmode="numeric" value="${t.annee ?? ''}"></div>
+    <div class="field"><label>Encours</label><input class="mt" inputmode="decimal" value="${t.montant ?? ''}"></div>
+    <button type="button" class="suppr" title="Retirer">×</button>`;
+  d.querySelector('.suppr').onclick = () => { d.remove(); majAnnees(); };
+  d.onchange = majAnnees;
+  $('tontines').appendChild(d);
+}
+function lireTontines() {
+  return [...document.querySelectorAll('#tontines .ligne')].map(d => ({ annee: parseInt(d.querySelector('.an').value, 10), montant: num(d.querySelector('.mt').value) })).filter(t => t.annee > 2000 && t.montant > 0);
+}
+async function majAnnees() {
+  const r = await fetch('/api/optimisation/annees', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tontines: lireTontines(), date_operation: $('date_operation').value }) });
+  if (!r.ok) return;
+  const A = (await r.json()).annees;
+  const ok = new Set(A.filter(a => a.route).map(a => a.annee));
+  choisies = new Set([...choisies].filter(y => ok.has(y)));
+  if (!choisies.size) { const t = A.filter(a => a.route && a.trou).map(a => a.annee).slice(0, 2); t.forEach(y => choisies.add(y)); }
+  $('annees').innerHTML = `<table class="annees"><thead><tr><th>Année</th><th>En place</th><th>Possible ?</th><th>Proposer</th></tr></thead><tbody>` +
+    A.map(a => `<tr class="${a.route ? '' : 'non'} ${a.trou ? 'trou' : ''}"><td>${a.annee}${a.trou ? ' · trou' : ''}</td><td>${a.existante ? eur(a.existante) : '—'}</td>
+      <td>${a.route ? '<span class="ok">Oui</span> — ' : 'Non — '}${esc(a.libelle)}${a.minimum ? ' (min. ' + eur(a.minimum) + ')' : ''}</td>
+      <td>${a.route ? `<input type="checkbox" data-y="${a.annee}" ${choisies.has(a.annee) ? 'checked' : ''}>` : ''}</td></tr>`).join('') + '</tbody></table>';
+  $('annees').querySelectorAll('input[data-y]').forEach(c => c.onchange = () => { const y = +c.dataset.y; c.checked ? choisies.add(y) : choisies.delete(y); });
+}
+
+const CTX_KEY = 'optim_contexte';
+function chargerCtx(c) {
+  $('taux10').value = c.taux10; $('marche_date').value = c.marche_date; $('marche_texte').value = c.marche_texte;
+  $('inflation_taux').value = String(c.inflation_taux).replace('.', ','); $('inflation_source').value = c.inflation_source;
+  $('oat').value = (c.oat || []).map(p => p[0] + ' ; ' + String(p[1]).replace('.', ',')).join('\n');
+  $('ctxDate').textContent = 'repères au ' + c.marche_date;
+  $('ctxAlerte').textContent = c._source || 'Repères saisis sur cet appareil.';
+}
+function lireCtx() {
+  return { taux10: $('taux10').value.trim(), marche_date: $('marche_date').value.trim(), marche_texte: $('marche_texte').value.trim(),
+    inflation_taux: num($('inflation_taux').value), inflation_source: $('inflation_source').value.trim(),
+    oat: $('oat').value.split('\n').map(l => l.split(';')).filter(p => p.length === 2 && p[0].trim()).map(p => [p[0].trim(), num(p[1])]) };
+}
+$('ctxReset').onclick = () => { localStorage.removeItem(CTX_KEY); chargerCtx(CTX_DEFAUT); };
+
+$('addCtr').onclick = () => ligneCtr();
+$('addTon').onclick = () => ligneTon();
+$('date_operation').onchange = majAnnees;
+
+$('f').onsubmit = e => {
+  const ctx = lireCtx();
+  const p = {
+    prenom: $('prenom').value.trim(), date_valeurs: $('date_valeurs').value, date_operation: $('date_operation').value,
+    contrats: [...document.querySelectorAll('#contrats .ligne')].map(d => ({ nom: d.querySelector('.nom').value, V: d.querySelector('.V').value, F: d.querySelector('.F').value, O: d.querySelector('.O').value })),
+    tontines: lireTontines(), annees_rachat: [...choisies], ouverture: $('ouverture').value, cible: $('cible').value,
+    montant_tontines: $('montant_tontines').value.trim(), part_structure: $('part_structure').value,
+    structure_detail: $('structure_detail').value, prochain_point: $('prochain_point').value, contexte: ctx };
+  const sauve = Object.assign({}, ctx, { _source: 'Repères modifiés sur cet appareil (repères au ' + ctx.marche_date + ') : vérifier qu’ils sont toujours à jour.' });
+  const pareil = ['taux10', 'marche_date', 'marche_texte', 'inflation_taux', 'inflation_source', 'oat'].every(k => JSON.stringify(ctx[k]) === JSON.stringify(CTX_DEFAUT[k]));
+  if (pareil) localStorage.removeItem(CTX_KEY); else localStorage.setItem(CTX_KEY, JSON.stringify(sauve));
+  $('payload').value = JSON.stringify(p);
+};
+
+// Initialisation : dates du jour, contexte, pré-remplissage depuis la Cartographie
+const auj = new Date().toISOString().slice(0, 10);
+$('date_valeurs').value = auj; $('date_operation').value = auj;
+let ctxLocal = null; try { ctxLocal = JSON.parse(localStorage.getItem(CTX_KEY) || 'null'); } catch (e) {}
+chargerCtx(ctxLocal || CTX_DEFAUT);
+let pre = null; try { pre = JSON.parse(localStorage.getItem('optim_prefill') || 'null'); } catch (e) {}
+if (pre && Date.now() - (pre.t || 0) < 3600e3) {
+  localStorage.removeItem('optim_prefill');
+  $('prenom').value = pre.prenom || '';
+  (pre.contrats || []).forEach(ligneCtr);
+  Object.entries(pre.tontines || {}).sort().forEach(([a, m]) => ligneTon({ annee: a, montant: Math.round(m * 100) / 100 }));
+  if (pre.ouverture) $('ouverture').value = pre.ouverture;
+  if (pre.date_valeurs) $('date_valeurs').value = pre.date_valeurs;
+  $('prefill').style.display = 'block';
+  $('prefill').innerHTML = `Pré-rempli depuis la Cartographie : <b>${esc(pre.client || '')}</b> (${(pre.contrats || []).length} contrat(s) d'assurance vie, ${Object.keys(pre.tontines || {}).length} échéance(s) de tontine). Vérifie le prénom et les montants avec le relevé.` + (pre.exclus && pre.exclus.length ? `<br>Non repris (retraite / autres) : ${esc(pre.exclus.join(', '))}.` : '');
+} else { ligneCtr(); ligneTon(); }
+if (!document.querySelector('#contrats .ligne')) ligneCtr();
+if (!document.querySelector('#tontines .ligne')) ligneTon();
+majAnnees();
+</script>
+</body>
+</html>
