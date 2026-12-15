@@ -64,6 +64,21 @@ def page_fiscalite(request: Request):
     return templates.TemplateResponse(request, "fiscalite.html", {})
 
 
+# Outil « Cartographie des supports » (J.-F. Houdusse, accord donné) : page
+# statique autonome, l'extraction clients est lue dans le navigateur, rien
+# n'est envoyé au serveur.
+CARTOGRAPHIE = Path(__file__).parent / "cartographie" / "index.html"
+
+
+@app.get("/cartographie")
+def page_cartographie():
+    return Response(
+        CARTOGRAPHIE.read_bytes(),
+        media_type="text/html; charset=utf-8",
+        headers={"X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "no-store"},
+    )
+
+
 # --- API rentabilité (calcul + PDF) ---------------------------------------
 
 
