@@ -115,6 +115,7 @@
     </div>
   </main>
 
+  <script src="/static/outils-connectes.js"></script>
   <script>
     const trancheIdCounter = { n: 0 };
     const tranchesEl = document.getElementById('tranches');
@@ -337,25 +338,15 @@
     });
 
     // --- Passer à la proposition commerciale (proposition.guyot-mickael.fr) ---
-    // Les deux sites ont des sessions/domaines séparés, donc pas de stockage
-    // partagé : les données utiles (âge, situation, encours, tranches saisies,
-    // nom client) sont encodées en base64 dans l'URL. Le site proposition les
-    // relit au chargement puis retire aussitôt le paramètre de l'URL.
     btnProposition.addEventListener('click', () => {
       if (!dernierResultat) return;
-      const donnees = {
-        client_nom: clientNomEl.value,
+      // Clic explicite : la simulation affichée part telle quelle, dans l'onglet Proposition de ce client s'il est déjà ouvert.
+      OutilsConnectes.ouvrir('proposition', {
         age: parseInt(ageEl.value, 10),
-        situation: situationEl.value,
-        encours_total: parseFloat(encoursEl.value) || 0,
+        en_couple: situationEl.value === 'couple',
+        encours_tontine: parseFloat(encoursEl.value) || 0,
         tranches: collecterTranches(),
-        mode_test: !!window.__modeTest,
-      };
-      const encode = btoa(unescape(encodeURIComponent(JSON.stringify(donnees))));
-      // encodeURIComponent est indispensable ici : le base64 peut contenir des
-      // '+' ou '/', qui seraient sinon mal interprétés dans l'URL (le '+' en
-      // particulier est lu comme un espace par le site de destination).
-      window.open(`https://proposition.guyot-mickael.fr/?from_tontine=${encodeURIComponent(encode)}`, '_blank');
+      });
     });
 
     ajouterTranche(10000, null);
@@ -408,6 +399,47 @@
         })
         .catch(function (e) { bandeau('Fiche CRM non reprise : ' + e.message, false); });
     })();
+
+    // --- Outils connectés (voir /static/outils-connectes.js) ---
+    function poserTranches(liste, r) {
+      tranchesEl.innerHTML = '';
+      liste.forEach((t) => ajouterTranche(t.montant, t.duree || null));
+      OutilsConnectes.marquer('tranches');
+      const rows = [...tranchesEl.querySelectorAll('.tranche-row')];
+      r.repris.push(liste.length + ' tranche(s) de tontine');
+      Promise.all(rows.map((x) => x._pret)).then(() => {
+        const ecarts = liste.filter((t, i) => t.duree && String(rows[i].querySelector('.tranche-duree').value) !== String(t.duree)).map((t) => t.duree + ' ans');
+        if (ecarts.length) window.alert('Durée de tontine non proposée à cet âge : ' + ecarts.join(', ') + '. Choisis une autre durée avant de continuer.');
+        tranchesEl.dispatchEvent(new Event('change', { bubbles: true })); ageEl.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    OutilsConnectes.init({
+      outil: 'tontine',
+      lire() {
+        const T = (i) => OutilsConnectes.touche(i), d = { client_nom: clientNomEl.value };
+        if (T('age')) d.age = parseInt(ageEl.value, 10);
+        if (T('situation')) d.en_couple = situationEl.value === 'couple';
+        if (T('encours')) d.encours_tontine = parseFloat(encoursEl.value) || 0;
+        if (T('tranches')) d.tranches = collecterTranches();
+        return d;
+      },
+      ecrire(d, de) {
+        const r = { repris: [], alertes: [] }, R = OutilsConnectes.remplir;
+        if (R('client_nom', d.client_nom)) r.repris.push(d.client_nom);
+        if (d.age !== undefined) {
+          if (d.age >= 20 && d.age <= 76) { R('age', d.age); r.repris.push(d.age + ' ans'); }
+          else r.alertes.push('Âge de ' + d.age + ' ans hors des limites du simulateur (20 à 76 ans) : non repris.');
+        }
+        if (d.en_couple !== undefined && R('situation', d.en_couple ? 'couple' : 'seul')) r.repris.push(d.en_couple ? 'marié / pacsé' : 'célibataire');
+        if (d.encours_tontine && R('encours', d.encours_tontine)) r.repris.push('encours');
+        // la simulation déjà saisie ici n'est jamais écrasée
+        if (!OutilsConnectes.touche('tranches')) {
+          if (d.tranches) poserTranches(d.tranches, r);
+          else if (d.tontine_montant) { poserTranches([{ montant: d.tontine_montant }], r); r.alertes.push('Durée de la tontine à choisir.'); }
+        }
+        return r;
+      },
+    });
   </script>
 </body>
 </html>
