@@ -17,6 +17,7 @@ from pathlib import Path
 import datetime as dt
 import html as html_lib
 import json
+import re
 
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
@@ -77,7 +78,8 @@ CARTOGRAPHIE = Path(__file__).parent / "cartographie" / "index.html"
 @app.get("/cartographie")
 def page_cartographie():
     return Response(
-        CARTOGRAPHIE.read_bytes(),
+        re.sub(r"/\*CALCUL_FE.*?\*/", lambda _: optimisation.CALCUL_FE.read_text(encoding="utf-8"),
+               CARTOGRAPHIE.read_text(encoding="utf-8"), count=1),
         media_type="text/html; charset=utf-8",
         headers={"X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "no-store"},
     )

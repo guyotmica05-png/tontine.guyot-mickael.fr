@@ -28,6 +28,7 @@ from .. import data
 
 ICI = Path(__file__).parent
 MODELE = ICI / "modele.html"
+CALCUL_FE = ICI.parent / "static" / "calcul-fe.js"   # même calcul que la Cartographie et le formulaire
 CONTEXTE_DEFAUT = json.loads((ICI / "contexte_defaut.json").read_text(encoding="utf-8"))
 
 MT_ADHESION = (5, 6, 7)
@@ -103,6 +104,16 @@ def _centimes(v) -> int:
     return round(x * 100)
 
 
+def _cible(v, defaut: float) -> float:
+    """Part de fonds euros visée (%), entre 5 et 95."""
+    if v in (None, ""):
+        return defaut
+    x = round(float(str(v).replace(",", ".").replace("%", "").strip()), 1)
+    if not 5 <= x <= 95:
+        raise ValueError("La part de fonds euros visée doit être comprise entre 5 et 95 %.")
+    return x
+
+
 def _date_longue(d: dt.date) -> str:
     return f"{d.day}{'er' if d.day == 1 else ''} {MOIS[d.month - 1]} {d.year}"
 
@@ -116,6 +127,7 @@ def construire(saisie: dict, aujourd_hui: dt.date | None = None) -> tuple[str, l
     if not prenom:
         raise ValueError("Le prénom du client est obligatoire.")
 
+    cible = _cible(saisie.get("cible"), 38.0)
     contrats = []
     for c in saisie.get("contrats") or []:
         V, F, O = _centimes(c.get("V")), _centimes(c.get("F")), _centimes(c.get("O"))
@@ -123,7 +135,8 @@ def construire(saisie: dict, aujourd_hui: dt.date | None = None) -> tuple[str, l
             continue
         if F + O > V:
             raise ValueError(f"{c.get('nom') or 'Contrat'} : fonds euros + obligations court terme dépassent la valeur du contrat.")
-        contrats.append({"nom": (c.get("nom") or f"Contrat {len(contrats) + 1}").strip(), "V": V, "F": F, "O": O})
+        contrats.append({"nom": (c.get("nom") or f"Contrat {len(contrats) + 1}").strip(), "V": V, "F": F, "O": O,
+                         "cible": _cible(c.get("cible"), cible), "rem": bool(c.get("rem"))})
     if not contrats:
         raise ValueError("Au moins un contrat d'assurance vie est nécessaire.")
 
@@ -180,7 +193,8 @@ def construire(saisie: dict, aujourd_hui: dt.date | None = None) -> tuple[str, l
                        "de la nouvelle répartition (moyenne mensuelle).")
 
     n = len(contrats)
-    cible = float(str(saisie.get("cible") or 38).replace(",", "."))
+    if len({c["cible"] for c in contrats}) == 1:
+        cible = contrats[0]["cible"]
     montant_t = saisie.get("montant_tontines")
     D = {
         "prenom": prenom,
@@ -198,7 +212,7 @@ def construire(saisie: dict, aujourd_hui: dt.date | None = None) -> tuple[str, l
         "annees_rachat": choisies,
         "cible": cible,
         "presets": sorted({cible, 38.0, 48.0}),
-        "curseur": {"min": 35, "max": 60},
+        "curseur": {"min": 10, "max": 60},
         "part_structure": float(str(saisie.get("part_structure") or 0).replace(",", ".")),
         "montant_tontines": float(str(montant_t).replace(",", ".")) if montant_t not in (None, "") else None,
         "structure": {"nom": "produits structurés", "vers": "vers des produits structurés",
@@ -214,7 +228,8 @@ def construire(saisie: dict, aujourd_hui: dt.date | None = None) -> tuple[str, l
 
     t = MODELE.read_text(encoding="utf-8")
     js = json.dumps(D, ensure_ascii=False).replace("<", "\\u003c")
-    t = (t.replace("{{DONNEES_JSON}}", js)
+    t = (t.replace("{{CALCUL_FE}}", CALCUL_FE.read_text(encoding="utf-8"))
+          .replace("{{DONNEES_JSON}}", js)
           .replace("{{prenom}}", html.escape(prenom))
           .replace("{{taux10}}", html.escape(str(ctx["taux10"])))
           .replace("{{marche_texte}}", html.escape(str(ctx["marche_texte"])))

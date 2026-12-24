@@ -108,6 +108,8 @@ input[type=range]{width:100%;accent-color:var(--gold);margin:12px 0 2px;height:2
 .arbonly{display:block;width:100%;margin:12px 0 2px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;font-size:.84rem;color:var(--ink);text-align:left;line-height:1.3;transition:.2s}
 .arbonly small{display:block;color:var(--muted);font-size:.72rem}
 .arbonly.oct.on{border-color:var(--gold);background:#fbf3e5;box-shadow:inset 0 0 0 1px var(--gold)}
+.ctr{padding:10px 0;border-bottom:1px solid #f0ebe2}.ctr:last-child{border-bottom:0}.ctr .cn{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.84rem}.ctr .cn span:last-child{white-space:nowrap}.ctr .cn input{width:62px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;text-align:right}
+.field .ctr .ck{display:flex;justify-content:flex-start;gap:8px;font-weight:400;font-size:.82rem;margin-top:6px;cursor:pointer}.ctr small{display:block;color:var(--muted);font-size:.74rem;margin-top:4px}
 .reset{margin-top:8px;border:0;background:none;color:var(--muted);text-decoration:underline;font-size:.8rem;padding:0}
 .res{display:grid;gap:18px}
 .res h3{font-size:1.1rem;margin-bottom:14px}
@@ -273,7 +275,7 @@ body.pdfmode .sim{grid-template-columns:1fr}
 <div class="progress" id="progress"></div>
 <header class="top"><div class="wrap">
  <div class="brand"><i>MG</i>Agence Guyot</div>
- <nav class="nav" id="nav"><a href="#constat">Constat</a><a href="#proposition">Proposition</a><a href="#simulateur">Simulateur</a><a href="#echeances">Échéances</a><a href="#synthese">Synthèse</a></nav>
+ <nav class="nav" id="nav"><a href="#constat">Constat</a><a href="#proposition">Proposition</a><a href="#simulateur">Simulateur</a><a href="#remuneration" id="nav-rem">Rémunération</a><a href="#echeances">Échéances</a><a href="#synthese">Synthèse</a></nav>
  <button class="btn noprint" id="present">Mode présentation</button>
 </div></header>
 
@@ -347,6 +349,7 @@ body.pdfmode .sim{grid-template-columns:1fr}
     <input id="p" type="range" step="0.5">
     <div class="ticks" id="p-ticks"></div>
    </div>
+   <div class="field" id="ctrs"></div>
    <div class="field">
     <label for="s">Où va le capital réorienté ?</label>
     <button class="arbonly oct" id="s-oct" type="button" aria-pressed="false">OCT → tontines<small id="s-octd">–</small></button>
@@ -370,6 +373,15 @@ body.pdfmode .sim{grid-template-columns:1fr}
   </div>
  </div>
  <p class="legal">Les rendements passés ne préjugent pas des rendements futurs. Le taux du fonds euros est fixé chaque année par l’assureur ; la bonification dépend de la part moyenne en unités de compte constatée sur l’année et des conditions du contrat en vigueur. Elle n’est pas garantie. Le capital investi sur le fonds euros est garanti par l’assureur, net des frais de gestion. Les intérêts présentés sont des estimations à barème constant.</p>
+</section>
+
+<!-- RÉMUNÉRATION (facultatif : contrats cochés) -->
+<section class="sec" id="remuneration" style="display:none">
+ <div class="head"><span class="num">€</span><div><h2>La rémunération de votre fonds euros</h2><p>Avec la répartition actuelle, puis avec la répartition cible.</p></div></div>
+ <div class="grid2" id="rem-cards"></div>
+ <p id="rem-tot" style="margin-top:16px;font-weight:600"></p>
+ <p id="rem-tuile" style="margin-top:6px;font-weight:600"></p>
+ <p class="legal" id="rem-note"></p>
 </section>
 
 <!-- 04 ÉCHÉANCES -->
@@ -408,12 +420,8 @@ body.pdfmode .sim{grid-template-columns:1fr}
 <script>
 document.getElementById("nojs").remove();
 const D = {{DONNEES_JSON}};
-const BAREME = D.bareme || [
-  {min:70,max:1000,lab:"70 % et +",r:[4.00,4.25]},
-  {min:60,max:70,lab:"60 à 70 %",r:[3.75,4.00]},
-  {min:50,max:60,lab:"50 à 60 %",r:[3.25,3.50]},
-  {min:40,max:50,lab:"40 à 50 %",r:[2.00,2.25]},
-  {min:0,max:40,lab:"< 40 %",r:[1.10,1.10]}];
+{{CALCUL_FE}}
+const BAREME=CalculFE.BAREME, rate=CalculFE.rate, tierIdx=CalculFE.tierIdx, split=CalculFE.split;
 const SN = (D.structure&&D.structure.nom)||"fonds structuré", SNV = (D.structure&&D.structure.vers)||("vers "+SN), CAP=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const INF = D.inflation&&D.inflation.taux ? D.inflation : null, tx1=v=>v.toFixed(1).replace(".",",")+NB+"%";
 const $=id=>document.getElementById(id);
@@ -425,41 +433,34 @@ const tx=v=>v.toFixed(2).replace(".",",")+NB+"%";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const listFr=a=>a.length<2?(a[0]||""):a.slice(0,-1).join(", ")+" et "+a[a.length-1];
 const MT=D.montant_tontines!=null&&D.montant_tontines!==""?Math.max(0,Math.round(+D.montant_tontines*100)):null; // montant total en tontines (euros), facultatif
-const DEF={p:D.cible, s:Math.min(1,Math.max(0,(+D.part_structure||0)/100)), sMode:MT==null?"pct":"eur", tAmt:MT||0, years:[...(D.annees_rachat||[])]};
-const S={p:DEF.p, s:DEF.s, sMode:DEF.sMode, tAmt:DEF.tAmt, oct:false, octPrev:null, years:new Set(DEF.years), apports:[]};
+const DEF={p:D.cible, s:Math.min(1,Math.max(0,(+D.part_structure||0)/100)), sMode:MT==null?"pct":"eur", tAmt:MT||0, years:[...(D.annees_rachat||[])],
+  pc:Object.fromEntries(D.contrats.map((c,i)=>[i,c.cible]).filter(x=>x[1]!=null&&x[1]!==D.cible)), rem:D.contrats.map((c,i)=>c.rem?i:-1).filter(i=>i>=0)};
+const S={p:DEF.p, s:DEF.s, sMode:DEF.sMode, tAmt:DEF.tAmt, oct:false, octPrev:null, years:new Set(DEF.years), apports:[], pc:{...DEF.pc}, rem:new Set(DEF.rem)};
 let NOANIM=false;
 
 /* ===== Calcul (centimes) ===== */
-function rate(uc,enc){ const u=uc*100+1e-9; const t=BAREME.find(b=>u>=b.min&&u<b.max); return t.r[enc<15000000?0:1]; }
-function tierIdx(uc){ const u=uc*100+1e-9; return BAREME.findIndex(b=>u>=b.min&&u<b.max); }
-function split(c,x,s){ const M=c.O+x, St=Math.round(s*M); return {M,St,Rt:M-St}; }
-function sortieFE(c,p,s){
-  const P10=Math.round(p*10), q=p/100, k=1-s, num=c.F-q*(c.V-k*c.O);
-  let x=num>0?Math.round(num/(1-q*k)):0; x=Math.max(0,Math.min(x,c.F));
-  const ok=x=>(c.F-x)*1000<=P10*(c.V-split(c,x,s).Rt);
-  while(x<c.F&&!ok(x)) x++; while(x>0&&ok(x-1)) x--; return x;
-}
+const cP=i=>S.pc[i]!=null?S.pc[i]:S.p; // part de fonds euros visée du contrat i
 function sortieOct(c,p){ // option « OCT → tontines » : les OCT sont rachetées pour les tontines, le fonds euros allégé est arbitré vers les produits structurés
   const P10=Math.round(p*10), B=c.V-c.O; let x=Math.max(0,Math.min(c.F,Math.round(c.F-p/100*B)));
   const ok=x=>(c.F-x)*1000<=P10*B; while(x<c.F&&!ok(x)) x++; while(x>0&&ok(x-1)) x--; return x; }
 function sPourTontines(p,a){ // part s telle que le rachat versé en tontines = a (centimes) ; le reste va en produits structurés
-  const tot=s=>D.contrats.reduce((t,c)=>t+split(c,sortieFE(c,p,s),s).Rt,0);
+  const tot=s=>D.contrats.reduce((t,c,i)=>t+CalculFE.reorienter(c,p(i),s).Rt,0);
   if(a<=0) return 1; if(a>=tot(0)) return 0; let lo=0,hi=1;
   for(let i=0;i<50;i++){ const m=(lo+hi)/2; if(tot(m)>a) lo=m; else hi=m; } return hi;
 }
 function compute(){
-  const s=S.sMode==="eur"?sPourTontines(S.p,S.tAmt):S.s; S.s=s;
-  const rows=D.contrats.map(c=>{ const x=S.oct?sortieOct(c,S.p):sortieFE(c,S.p,s), sp=S.oct?{M:c.O+x,St:x,Rt:c.O}:split(c,x,s), Fn=c.F-x, Vn=c.V-sp.Rt;
-    const uc0=1-c.F/c.V, uc2=1-Fn/Vn, t0=rate(uc0,c.V), t2=rate(uc2,Vn);
-    const uc1=1-c.F/(c.V-c.O), t1=rate(uc1,c.V-c.O);
-    return {c,x,...sp,Fn,Vn,uc0,uc1,uc2,t0,t1,t2,i0:c.F*t0/100,i1:c.F*t1/100,i2:Fn*t2/100}; });
+  const s=S.sMode==="eur"?sPourTontines(cP,S.tAmt):S.s; S.s=s;
+  const rows=D.contrats.map((c,i)=>{ let r;
+    if(S.oct){ const x=sortieOct(c,cP(i)); r={x,O:c.O,M:c.O+x,St:x,Rt:c.O,Fn:c.F-x,Vn:c.V-c.O}; } else r=CalculFE.reorienter(c,cP(i),s);
+    return {c,i,p:cP(i),...r}; });
+  // taux : un seul par client, sur l'ensemble de ses contrats (règle du barème)
+  const tt=CalculFE.taux(rows), O=rows.reduce((a,r)=>a+r.O,0), t1=tt.t1;
+  rows.forEach(r=>{ r.i0=r.c.F*tt.t0/100; r.i2=r.Fn*tt.t2/100; });
   const sum=k=>rows.reduce((a,r)=>a+r[k],0);
-  const m={rows,s,V:rows.reduce((a,r)=>a+r.c.V,0),F:rows.reduce((a,r)=>a+r.c.F,0),O:rows.reduce((a,r)=>a+r.c.O,0),
-    X:sum("x"),M:sum("M"),St:sum("St"),Rt:sum("Rt"),Fn:sum("Fn"),Vn:sum("Vn"),I0:sum("i0"),I1:sum("i1"),I2:sum("i2")};
-  m.T0=m.F?m.I0/m.F*100:0; m.T1=m.F?m.I1/m.F*100:0; m.T2=m.Fn?m.I2/m.Fn*100:0;
+  const m={rows,s,V:tt.V,F:tt.F,O,X:sum("x"),M:sum("M"),St:sum("St"),Rt:sum("Rt"),Fn:tt.Fn,Vn:tt.Vn,I0:sum("i0"),I2:sum("i2"),T0:tt.t0,T1:t1,T2:tt.t2};
   // tontines
   m.ys=[...S.years].sort((a,b)=>a-b); m.add={};
-  if(m.ys.length&&m.Rt){ const base=Math.floor(m.Rt/m.ys.length); m.ys.forEach((y,i)=>m.add[y]=base+(i===m.ys.length-1?m.Rt-base*m.ys.length:0)); }
+  m.add=CalculFE.repartir(m.Rt,m.ys);
   m.app={}; m.A=0;
   S.apports.forEach(a=>{ const ys=[...a.years].sort((x,y)=>x-y); if(!ys.length||!a.amount) return;
     const tot=a.mode==="total"?a.amount:a.amount*ys.length, base=Math.floor(tot/ys.length);
@@ -513,19 +514,19 @@ function render(){
   anim($("s3-v"),m.Rt,eur);
   $("legal-op").textContent=(m.O?"Les Obligations Court Terme sortent en totalité. ":"")+"Montants bruts, à recalculer à la date de l’opération. Les rachats partiels sont soumis à la fiscalité de l’assurance-vie selon l’ancienneté du contrat et les primes versées, ainsi qu’aux prélèvements sociaux sur la part de gains ; le montant net réinvesti peut être inférieur au rachat brut. Les supports à horizon conservés présentent un risque de perte en capital."+(m.St?" La part arbitrée "+SNV+" reste au sein du contrat : ce n’est pas un rachat et elle n’est pas imposée à ce titre ; d’éventuels frais d’arbitrage et les conditions de commercialisation du support (période, enveloppe, montant minimum) sont à confirmer. Un produit structuré présente un risque de perte en capital, en cours de vie comme à l’échéance, et un risque de défaut de l’émetteur ou du garant de la formule.":"");
   // simulateur
-  $("p").value=S.p; $("p-val").textContent=pct(q,S.p%1?1:0);
-  document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("on",+b.dataset.p===S.p));
+  $("p").value=S.p; $("p-val").textContent=Object.keys(S.pc).length?"par contrat":pct(q,S.p%1?1:0); renderCtrs(m); renderRem(m);
+  document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("on",!Object.keys(S.pc).length&&+b.dataset.p===S.p));
   $("s-oct").classList.toggle("on",S.oct); $("s-oct").setAttribute("aria-pressed",S.oct);
   $("s").value=Math.round(m.s*100);
   anim($("s-t"),m.Rt,eur); anim($("s-d"),m.St,eur);
   if(document.activeElement!==$("s-amt")) $("s-amt").value=Math.round(m.Rt/100);
   if(m.O) $("s-octd").textContent=(D.contrats.length>1?m.rows.filter(r=>r.c.O).map(r=>r.c.nom+" : "+eur(r.c.O)).join(" · ")+" d’OCT":eur(m.O)+" d’OCT")+" en tontines · "+(S.oct?eur(m.X)+" de fonds euros":"le fonds euros allégé")+" → "+SN;
-  $("hyp-print").textContent="Réglages retenus : "+"fonds euros visé "+pct(q,S.p%1?1:0)+(S.oct?" · OCT → tontines, fonds euros allégé → "+SN:"")+" · capital réorienté "+eur(m.M)+" dont "+eur(m.Rt)+" en tontines et "+eur(m.St)+" en "+SN+".";
+  $("hyp-print").textContent="Réglages retenus : "+"fonds euros visé "+cibleTxt()+(S.oct?" · OCT → tontines, fonds euros allégé → "+SN:"")+" · capital réorienté "+eur(m.M)+" dont "+eur(m.Rt)+" en tontines et "+eur(m.St)+" en "+SN+".";
   $("v0").textContent=eur(m.V); $("v1").textContent=eur(m.Vn);
   w("b0f",ratio0,pct(ratio0,0)); w("b0u",1-ratio0,pct(1-ratio0,0));
   const rs=m.St/m.Vn; w("b1f",ratio2,pct(ratio2,0)); w("b1s",rs,pct(rs,0)); w("b1u",1-ratio2-rs,pct(1-ratio2-rs,0));
   $("key-s").style.display=m.St?"":"none";
-  const now=new Set(m.rows.map(r=>tierIdx(r.uc0))), tgt=new Set(m.rows.map(r=>tierIdx(r.uc2))), cols=[...new Set(m.rows.map(r=>r.Vn<15000000?0:1))].sort();
+  const now=new Set([tierIdx(1-ratio0)]), tgt=new Set([tierIdx(1-ratio2)]), cols=[...new Set([m.V,m.Vn].map(v=>v<15000000?0:1))].sort();
   $("ladder").innerHTML=BAREME.map((b,i)=>'<div class="rung'+(now.has(i)?" now":"")+(tgt.has(i)?" tgt":"")+'"><span>'+esc(b.lab)+' d’UC</span><span class="r">'+cols.map(j=>tx(b.r[j])).join(" / ")+'</span><span class="m">'+(now.has(i)?'<span class="a">Aujourd’hui</span>':"")+(tgt.has(i)?'<span class="b">Proposition</span>':"")+'</span></div>').join("");
   if(INF){ const tag=(l,v)=>'<span class="tg '+(v>INF.taux?"up":"dn")+'">'+l+" "+tx(v)+(v>INF.taux?" : au-dessus":" : en dessous")+'</span>';
     $("infl").innerHTML='Inflation sur un an : <b>'+tx1(INF.taux)+'</b> <span style="color:var(--muted);font-size:.78rem">('+esc(INF.source||"")+')</span><br>'+tag("Aujourd’hui",m.T0)+tag("Proposition",m.T2); }
@@ -536,6 +537,26 @@ function render(){
   // synthèse
   renderSynth(m,ratio0,ratio2,up);
 }
+
+const cibleTxt=()=>Object.keys(S.pc).length?D.contrats.map((c,i)=>c.nom+" "+pct(cP(i)/100,cP(i)%1?1:0)).join(", "):pct(S.p/100,S.p%1?1:0);
+/* Réglages par contrat : cible (si plusieurs contrats) et ajout de la rémunération au document */
+function renderCtrs(m){ const n=D.contrats.length;
+  $("ctrs").innerHTML='<label>'+(n>1?"Par contrat":"Ajouter au document")+'</label>'+m.rows.map((r,i)=>'<div class="ctr">'+(n>1?'<div class="cn"><span>'+esc(r.c.nom)+'</span><span><input data-c="'+i+'" inputmode="decimal" aria-label="Part de fonds euros visée, '+esc(r.c.nom)+'" value="'+String(r.p).replace(".",",")+'"> %</span></div>':'')+
+    '<label class="ck"><input type="checkbox" data-r="'+i+'"'+(S.rem.has(i)?" checked":"")+'> Rémunération actuelle et cible du fonds euros</label>'+(r.bloque?'<small>Contrat laissé tel quel : sans unités de compte diversifiées, un rachat seul ne peut pas atteindre la cible.</small>':'')+'</div>').join("");
+  $("ctrs").querySelectorAll("[data-c]").forEach(e=>e.onchange=()=>{ const v=parseFloat(e.value.replace(",",".")); if(v>=5&&v<=95) S.pc[+e.dataset.c]=Math.round(v*10)/10; render(); });
+  $("ctrs").querySelectorAll("[data-r]").forEach(e=>e.onchange=()=>{ const i=+e.dataset.r; e.checked?S.rem.add(i):S.rem.delete(i); render(); }); }
+/* Rémunération du fonds euros : répartition actuelle / répartition visée, contrats cochés seulement */
+const dEur=v=>(Math.round(v/100)<0?"− ":"+ ")+eur(Math.abs(v)), REM_NOTE="Estimation sur un an, à barème 2025 constant (publié en janvier 2026), taux nets de frais de gestion et avant prélèvements sociaux et fiscaux. Taux fixé chaque année par l’assureur, non garanti, selon la part moyenne d’unités de compte de l’année";
+function remRows(m){ return m.rows.filter(r=>S.rem.has(r.i)); }
+function renderRem(m){ const R=remRows(m), on=R.length>0; $("remuneration").style.display=$("nav-rem").style.display=on?"":"none"; if(!on) return;
+  $("rem-cards").innerHTML=R.map(r=>'<article class="card"><h3 style="font-size:1.1rem;margin-bottom:10px">'+esc(r.c.nom)+'</h3><table class="ba"><thead><tr><th></th><th>Répartition actuelle</th>'+(m.O?'<th>Après sortie des OCT seules</th>':'')+'<th>Répartition cible</th></tr></thead><tbody>'+
+    [["Valeur du contrat",eur(r.c.V),eur(r.c.V-r.O),eur(r.Vn)],["Part de fonds euros",pct(r.c.F/r.c.V),pct(r.c.F/(r.c.V-r.O)),pct(r.Fn/r.Vn)],
+     ["Montant sur le fonds euros",eur(r.c.F),eur(r.c.F),eur(r.Fn)],["Taux du fonds euros*",tx(m.T0),tx(m.T1),tx(m.T2)],["Intérêts estimés sur un an*",eur(r.i0),eur(r.c.F*m.T1/100),eur(r.i2)]]
+     .map((x,i)=>'<tr'+(i===4?' class="tt"':'')+'><td>'+x[0]+'</td><td>'+x[1]+'</td>'+(m.O?'<td>'+x[2]+'</td>':'')+'<td>'+x[3]+'</td></tr>').join("")+'</tbody></table>'+
+    '<p class="legal" style="margin-top:10px">Écart : '+dEur(r.i2-r.i0)+' par an.'+(r.M?' '+eur(r.M)+' sortent du fonds euros'+(r.O?' et des Obligations Court Terme':'')+' : ce que ce capital rapportera ailleurs n’est pas compté ici.':' Contrat inchangé.')+'</p></article>').join("");
+  $("rem-tuile").textContent=m.Rt&&m.ys.length?"Capital sorti et réinvesti en tontines : "+eur(m.Rt)+" ("+m.ys.map(y=>y+" : "+eur(m.add[y])).join(", ")+").":"";
+  $("rem-tot").textContent=R.length>1?"Pour ces "+R.length+" contrats : "+eur(R.reduce((a,r)=>a+r.i0,0))+" d’intérêts estimés par an aujourd’hui, "+eur(R.reduce((a,r)=>a+r.i2,0))+" avec la répartition cible.":"";
+  $("rem-note").textContent="* "+REM_NOTE+(D.contrats.length>1?", appréciée sur l’ensemble de vos contrats étudiés":"")+"."; }
 
 function gapYears(){ const ex=Object.keys(D.tontines).map(Number), lo=Math.min(...ex), hi=Math.max(...ex), g=[]; for(let y=lo;y<=hi;y++) if(!D.tontines[y]) g.push(y); return g; }
 
@@ -620,22 +641,23 @@ function constatTontines(){ const ex=Object.keys(D.tontines).map(Number), g=gapY
 
 /* ===== Contrôles ===== */
 (D.presets||[38,48,D.cible]).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>b-a).slice(0,3).forEach(v=>{ const b=document.createElement("button"); b.dataset.p=v;
-  const t=BAREME[tierIdx(1-v/100)]; b.innerHTML=v+NB+"% de fonds euros<small>tranche à "+tx(t.r[0])+"</small>"; b.onclick=()=>{S.p=v;render();}; $("presets").appendChild(b); });
+  const t=BAREME[tierIdx(1-v/100)]; b.innerHTML=v+NB+"% de fonds euros<small>tranche à "+tx(t.r[0])+"</small>"; b.onclick=()=>{S.p=v;S.pc={};render();}; $("presets").appendChild(b); });
 (()=>{ const c=D.curseur||{min:35,max:60}, r=$("p"); r.min=c.min; r.max=c.max; const st=(c.max-c.min)/5;
   $("p-ticks").innerHTML=[0,1,2,3,4,5].map(i=>"<span>"+(c.min+i*st)+NB+"%</span>").join(""); })();
-$("p").addEventListener("input",e=>{S.p=+e.target.value;render();});
+$("p").addEventListener("input",e=>{S.p=+e.target.value;S.pc={};render();});
 $("s").addEventListener("input",e=>{S.oct=false;S.octPrev=null;S.sMode="pct";S.s=+e.target.value/100;render();});
 $("s-amt").addEventListener("change",e=>{const v=parseFloat(e.target.value.replace(/\s/g,"").replace(/[^\d,.-]/g,"").replace(",","."));S.oct=false;S.octPrev=null;S.sMode="eur";S.tAmt=isFinite(v)&&v>0?Math.round(v*100):0;render();});
 $("s-oct").onclick=()=>{ if(S.oct){ const b=S.octPrev||{s:DEF.s,sMode:DEF.sMode,tAmt:DEF.tAmt}; S.oct=false; S.sMode=b.sMode; S.s=b.s; S.tAmt=b.tAmt; S.octPrev=null; }
   else { S.octPrev={s:S.s,sMode:S.sMode,tAmt:S.tAmt}; S.oct=true; } render(); };
-$("reset").onclick=()=>{S.oct=false;S.octPrev=null;S.p=DEF.p;S.s=DEF.s;S.sMode=DEF.sMode;S.tAmt=DEF.tAmt;S.years=new Set(DEF.years);render();};
+$("reset").onclick=()=>{S.oct=false;S.octPrev=null;S.p=DEF.p;S.pc={...DEF.pc};S.rem=new Set(DEF.rem);S.s=DEF.s;S.sMode=DEF.sMode;S.tAmt=DEF.tAmt;S.years=new Set(DEF.years);render();};
 $("add").onclick=()=>{ S.apports.push({years:new Set([[...S.years].sort()[0]||D.annees[0]]),amount:500000,mode:"per"}); render(); };
 
 /* ===== Navigation, révélation, présentation ===== */
-const SECS=["hero","constat","proposition","simulateur","echeances","synthese"];
+const SECT=["hero","constat","proposition","simulateur","remuneration","echeances","synthese"]; let SECS=SECT;
+const visibles=()=>{ SECS=SECT.filter(id=>$(id).offsetHeight>0); };
 const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target);} }),{threshold:.12});
 document.querySelectorAll(".rv").forEach(el=>io.observe(el));
-function curIdx(){ let k=0; SECS.forEach((id,i)=>{ if($(id).getBoundingClientRect().top<=window.innerHeight*.4) k=i; }); return k; }
+function curIdx(){ visibles(); let k=0; SECS.forEach((id,i)=>{ if($(id).getBoundingClientRect().top<=window.innerHeight*.4) k=i; }); return k; }
 window.addEventListener("scroll",()=>{ const h=document.documentElement; $("progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";
   const k=curIdx(); document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+SECS[k])); },{passive:true});
 const go=d=>{ const k=Math.max(0,Math.min(SECS.length-1,curIdx()+d)); const el=$(SECS[k]); window.scrollTo({top:el.offsetTop-(k?58:0),behavior:"smooth"}); };
@@ -661,8 +683,8 @@ async function pdf(){
     catch(err){ msg.textContent=""; btn.disabled=false; window.print(); return; }
     const land=ORIENT==="landscape";
     document.body.classList.add("pdfmode"); NOANIM=true; render(); document.querySelectorAll(".rv").forEach(e=>e.classList.add("in"));
-    const pages=land?[["#hero"],["#constat"],["#proposition"],["#simulateur"],["#echeances"],["#synthese .head","#syn1"]]
-                    :[["#hero","#constat"],["#proposition","#simulateur"],["#echeances"],["#synthese .head","#syn1"]];
+    const pages=land?[["#hero"],["#constat"],["#proposition"],["#simulateur"],...(S.rem.size?[["#remuneration"]]:[]),["#echeances"],["#synthese .head","#syn1"]]
+                    :[["#hero","#constat"],["#proposition","#simulateur"],...(S.rem.size?[["#remuneration"]]:[]),["#echeances"],["#synthese .head","#syn1"]];
     const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:land?"landscape":"portrait",compress:true});
     const PW=land?297:210,PH=land?210:297,MX=land?14:12,MY=13,CW=PW-2*MX,CH=PH-2*MY-6,GAP=3;
     for(let i=0;i<pages.length;i++){
@@ -691,7 +713,7 @@ function recapHTML(){
   const m=compute(), ratio0=m.F/m.V, ratio2=m.Fn/m.Vn, many=D.contrats.length>1, rows=[]; let k=0;
   const nm=r=>many?" · "+esc(r.c.nom):"";
   const line=(t,s,a,g)=>rows.push('<tr'+(g?' class="g"':'')+'><td class="n"><b>'+(++k)+'</b></td><td><b>'+t+'</b><small>'+s+'</small></td><td class="a">'+eur(a)+'</td></tr>');
-  m.rows.forEach(r=>{ if(r.c.O) line("Sortie des Obligations Court Terme"+nm(r),"en totalité",r.c.O); });
+  m.rows.forEach(r=>{ if(r.O) line("Sortie des Obligations Court Terme"+nm(r),"en totalité",r.O); });
   m.rows.forEach(r=>{ if(r.x) line((m.St?"Sortie partielle":"Rachat partiel")+" du fonds euros"+nm(r),"le fonds euros passe de "+pct(r.c.F/r.c.V,0)+" à "+pct(r.Fn/r.Vn,0)+" du contrat",r.x); });
   m.rows.forEach(r=>{ if(r.St) line("Arbitrage "+esc(SNV)+nm(r),"reste investi dans votre contrat d’assurance-vie",r.St); });
   m.ys.forEach(y=>{ if(m.add[y]) line("Versement en tontine, échéance "+y,(D.tontines[y]?"renforce l’échéance existante":"nouvelle échéance")+" · issu du rachat",m.add[y]); });
@@ -709,6 +731,7 @@ function recapHTML(){
      bx("Taux du fonds euros*",tx(m.T0),tx(m.T2),INF?"inflation "+tx1(INF.taux)+" sur un an":"barème 2025, indicatif")+
      bx("Intérêts estimés / an",eur(m.I0),eur(m.I2),"à barème constant")+
      bx("Encours de tontines",eur(m.T0t),eur(m.T1t),m.yearsAfter.length+" échéances")+'</div>'+
+   (remRows(m).length?'<h2>Rémunération du fonds euros*</h2><table><tr>'+["Contrat","Part de fonds euros","Taux","Intérêts estimés / an"].map((x,i)=>'<td'+(i?' style="text-align:right"':'')+'><small>'+x+'</small></td>').join("")+'</tr>'+remRows(m).map(r=>'<tr><td><b>'+esc(r.c.nom)+'</b></td>'+[[pct(r.c.F/r.c.V,0),pct(r.Fn/r.Vn,0)],[tx(m.T0),tx(m.T2)],[eur(r.i0),eur(r.i2)]].map(x=>'<td style="text-align:right;white-space:nowrap">'+x[0]+' → <b>'+x[1]+'</b></td>').join("")+'</tr>').join("")+'</table>':'')+
    '<h2>Calendrier</h2><div class="cal">'+esc(D.calendrier_court)+(D.prochain_point?'<br><b>Prochain point de suivi :</b> '+esc(D.prochain_point)+'.':'')+'</div>'+
    '<h2>À savoir</h2><ul>'+vig.map(v=>'<li>'+v+'</li>').join("")+'</ul>'+
    '<h2>Votre calendrier de tontines</h2>'+miniCasc(m,120)+

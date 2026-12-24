@@ -8,7 +8,10 @@
   <link rel="stylesheet" href="/static/style.css" />
   <style>
     .ligne { display: grid; gap: 10px; align-items: end; margin-bottom: 10px; }
-    .ligne.ctr { grid-template-columns: 2fr 1fr 1fr 1fr 40px; }
+    .ligne.ctr { grid-template-columns: minmax(0,1.7fr) repeat(4, minmax(0,1fr)) 40px; }
+    .ligne.ctr .field { min-width: 0; } .ligne.ctr .field input { width: 100%; box-sizing: border-box; }
+    .rem { grid-column: 1/-1; font-size: 13px; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+    .rem input { width: auto; }
     .ligne.ton { grid-template-columns: 1fr 1fr 40px; max-width: 460px; }
     .ligne .field { margin: 0; }
     .ligne .field label { font-size: 11.5px; }
@@ -66,7 +69,7 @@
       <button class="btn-secondary" type="button" id="addCtr">+ Ajouter un contrat</button>
       <div class="form-row" style="margin-top:14px">
         <div class="field"><label for="ouverture">Année d'ouverture (un seul contrat, pour la mention fiscale)</label><input id="ouverture" inputmode="numeric" /></div>
-        <div class="field"><label for="cible">Part de fonds euros visée (%)</label><input id="cible" value="38" inputmode="decimal" /></div>
+        <div class="field"><label for="cible">Même part de fonds euros visée pour tous les contrats (%)</label><input id="cible" value="38" inputmode="decimal" /></div>
       </div>
     </div>
 
@@ -79,6 +82,7 @@
       <h3 style="font-family:Georgia,serif;font-weight:400;color:var(--navy);margin-top:22px">Années possibles pour verser</h3>
       <div class="note">Règles : Tontine Moyen Terme (annonce réseau du 02/12/2026) et tontine classique. Coche les années à proposer par défaut ; seules les années possibles apparaîtront dans la présentation.</div>
       <div id="annees"></div>
+      <div id="reinvest" class="prefill" style="display:none;margin-top:14px"></div>
     </div>
 
     <div class="card">
@@ -117,6 +121,7 @@
     </form>
   </main>
 
+<script src="/static/calcul-fe.js?v=1"></script>
 <script>
 const CTX_DEFAUT = {{ contexte_defaut | tojson }};
 const $ = id => document.getElementById(id);
@@ -131,15 +136,37 @@ function ligneCtr(c) {
   d.innerHTML = `<div class="field"><label>Contrat</label><input class="nom" value="${esc(c.nom || '')}" placeholder="ex. Assurance vie n° …"></div>
     <div class="field"><label>Valeur totale</label><input class="V" inputmode="decimal" value="${c.V ?? ''}"></div>
     <div class="field"><label>dont fonds euros</label><input class="F" inputmode="decimal" value="${c.F ?? ''}"></div>
-    <div class="field"><label>dont oblig. court terme</label><input class="O" inputmode="decimal" value="${c.O ?? ''}"></div>
-    <button type="button" class="suppr" title="Retirer">×</button><div class="ratio" style="grid-column:1/-1"></div>`;
-  d.querySelector('.suppr').onclick = () => { d.remove(); };
-  d.oninput = () => ratio(d);
-  $('contrats').appendChild(d); ratio(d);
+    <div class="field"><label>dont oblig. CT</label><input class="O" inputmode="decimal" value="${c.O ?? ''}"></div>
+    <div class="field"><label>F. euros visé (%)</label><input class="cible" inputmode="decimal" value="${esc(String(c.cible ?? $('cible').value).replace('.', ','))}"></div>
+    <button type="button" class="suppr" title="Retirer">×</button>
+    <label class="rem"><input type="checkbox" class="remu" ${c.rem ? 'checked' : ''}> Ajouter au document la rémunération du fonds euros : actuelle et cible</label>
+    <div class="ratio" style="grid-column:1/-1;margin:0 0 12px"></div>`;
+  d.querySelector('.suppr').onclick = () => { d.remove(); majContrats(); };
+  d.oninput = majContrats;
+  $('contrats').appendChild(d); majContrats();
 }
-function ratio(d) {
-  const V = num(d.querySelector('.V').value), F = num(d.querySelector('.F').value), O = num(d.querySelector('.O').value);
-  d.querySelector('.ratio').textContent = V > 0 ? `Fonds euros ${(F / V * 100).toFixed(1).replace('.', ',')} % · obligations court terme ${(O / V * 100).toFixed(1).replace('.', ',')} % · part UC ${((1 - F / V) * 100).toFixed(1).replace('.', ',')} %` + (F + O > V ? ' — ⚠ fonds euros + OCT > valeur' : '') : '';
+const lignes = () => [...document.querySelectorAll('#contrats .ligne')];
+const cts = v => Math.round(num(v) * 100), taux = v => v.toFixed(2).replace('.', ',') + ' %';
+let sorti = null, minis = {};
+function majReinvest() {   // ce qui sort (oblig. court terme + fonds euros) → tontines cochées
+  const z = $('reinvest'); if (!sorti || !(sorti.O + sorti.x > 0)) { z.style.display = 'none'; return; }
+  const M = sorti.O + sorti.x, rep = CalculFE.repartir(M, [...choisies]), e = c => eur(c / 100), t = sorti.t;
+  z.style.display = 'block';
+  z.innerHTML = `<b>Sorti des contrats : ${e(M)}</b> (oblig. court terme ${e(sorti.O)} + fonds euros ${e(sorti.x)})<br>` +
+    (Object.keys(rep).length ? `<b>Réinvesti en tontines :</b> ${Object.keys(rep).map(y => `${y} : ${e(rep[y])}${rep[y] < minis[y] * 100 ? ` ⚠ minimum ${eur(minis[y])}` : ''}`).join(' · ')}` : '⚠ Coche au moins une année de tontine pour réinvestir ce montant.') +
+    (sorti.O ? `<br>Taux du fonds euros : ${taux(t.t0)} aujourd'hui → ${taux(t.t1)} si seules les oblig. court terme sortent → <b>${taux(t.t2)}</b> avec la cible` : '') +
+    `<br><span style="font-size:12px">Avant l'éventuelle part vers des produits structurés (ci-dessous) et hors fiscalité des rachats.</span>`;
+}
+function majContrats() {   // aperçu : même calcul que la présentation, tout le montant réorienté en tontines
+  const L = lignes().map(d => { const g = k => d.querySelector('.' + k).value; const c = { V: cts(g('V')), F: cts(g('F')), O: cts(g('O')) };
+    return { d, c, p: num(g('cible')), ok: c.V > 0 && c.F + c.O <= c.V && num(g('cible')) >= 5 && num(g('cible')) <= 95 }; });
+  const R = L.filter(l => l.ok).map(l => Object.assign(l, CalculFE.reorienter(l.c, l.p, 0))), t = CalculFE.taux(R);
+  sorti = { O: R.reduce((a, r) => a + r.O, 0), x: R.reduce((a, r) => a + r.x, 0), t }; majReinvest();
+  L.forEach(l => { const r = l.d.querySelector('.ratio'), c = l.c;
+    if (!(c.V > 0)) { r.textContent = ''; return; }
+    if (!l.ok) { r.textContent = c.F + c.O > c.V ? '⚠ fonds euros + oblig. court terme dépassent la valeur du contrat' : '⚠ part visée : entre 5 et 95 %'; return; }
+    const part = v => (v * 100).toFixed(1).replace('.', ',') + ' %';
+    r.innerHTML = `Actuel : ${part(c.F / c.V)} de fonds euros, ${taux(t.t0)}, soit ${eur(c.F * t.t0 / 1e4)} par an → <b>Cible : ${part(l.Fn / l.Vn)}, ${taux(t.t2)}, soit ${eur(l.Fn * t.t2 / 1e4)} par an</b> · ${l.bloque ? 'sans UC diversifiées : contrat laissé tel quel' : 'à réorienter : ' + eur(l.M / 100)}`; });
 }
 function ligneTon(t) {
   t = t || {};
@@ -166,7 +193,8 @@ async function majAnnees() {
     A.map(a => `<tr class="${a.route ? '' : 'non'} ${a.trou ? 'trou' : ''}"><td>${a.annee}${a.trou ? ' · trou' : ''}</td><td>${a.existante ? eur(a.existante) : '—'}</td>
       <td>${a.route ? '<span class="ok">Oui</span> — ' : 'Non — '}${esc(a.libelle)}${a.minimum ? ' (min. ' + eur(a.minimum) + ')' : ''}</td>
       <td>${a.route ? `<input type="checkbox" data-y="${a.annee}" ${choisies.has(a.annee) ? 'checked' : ''}>` : ''}</td></tr>`).join('') + '</tbody></table>';
-  $('annees').querySelectorAll('input[data-y]').forEach(c => c.onchange = () => { const y = +c.dataset.y; c.checked ? choisies.add(y) : choisies.delete(y); });
+  $('annees').querySelectorAll('input[data-y]').forEach(c => c.onchange = () => { const y = +c.dataset.y; c.checked ? choisies.add(y) : choisies.delete(y); majReinvest(); });
+  minis = Object.fromEntries(A.map(a => [a.annee, a.minimum || 0])); majReinvest();
 }
 
 const CTX_KEY = 'optim_contexte';
@@ -185,6 +213,7 @@ function lireCtx() {
 $('ctxReset').onclick = () => { localStorage.removeItem(CTX_KEY); chargerCtx(CTX_DEFAUT); };
 
 $('addCtr').onclick = () => ligneCtr();
+$('cible').oninput = () => { lignes().forEach(d => { d.querySelector('.cible').value = $('cible').value; }); majContrats(); };
 $('addTon').onclick = () => ligneTon();
 $('date_operation').onchange = majAnnees;
 
@@ -192,7 +221,8 @@ $('f').onsubmit = e => {
   const ctx = lireCtx();
   const p = {
     prenom: $('prenom').value.trim(), date_valeurs: $('date_valeurs').value, date_operation: $('date_operation').value,
-    contrats: [...document.querySelectorAll('#contrats .ligne')].map(d => ({ nom: d.querySelector('.nom').value, V: d.querySelector('.V').value, F: d.querySelector('.F').value, O: d.querySelector('.O').value })),
+    contrats: [...document.querySelectorAll('#contrats .ligne')].map(d => ({ nom: d.querySelector('.nom').value, V: d.querySelector('.V').value, F: d.querySelector('.F').value, O: d.querySelector('.O').value,
+      cible: d.querySelector('.cible').value, rem: d.querySelector('.remu').checked })),
     tontines: lireTontines(), annees_rachat: [...choisies], ouverture: $('ouverture').value, cible: $('cible').value,
     montant_tontines: $('montant_tontines').value.trim(), part_structure: $('part_structure').value,
     structure_detail: $('structure_detail').value, prochain_point: $('prochain_point').value, contexte: ctx };
@@ -211,8 +241,10 @@ let pre = null; try { pre = JSON.parse(localStorage.getItem('optim_prefill') || 
 if (pre && Date.now() - (pre.t || 0) < 3600e3) {
   localStorage.removeItem('optim_prefill');
   $('prenom').value = pre.prenom || '';
-  (pre.contrats || []).forEach(ligneCtr);
+  if (pre.cible) $('cible').value = String(pre.cible).replace('.', ',');
+  (pre.contrats || []).forEach(c => ligneCtr(c));
   Object.entries(pre.tontines || {}).sort().forEach(([a, m]) => ligneTon({ annee: a, montant: Math.round(m * 100) / 100 }));
+  (pre.annees || []).forEach(y => choisies.add(+y));
   if (pre.ouverture) $('ouverture').value = pre.ouverture;
   if (pre.date_valeurs) $('date_valeurs').value = pre.date_valeurs;
   $('prefill').style.display = 'block';
