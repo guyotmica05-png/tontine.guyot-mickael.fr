@@ -1723,27 +1723,28 @@ function cascadeOf(cl){
   const state=!n?'none':ys.length===1?'single':gaps.length?'gap':'full';
   return {Y,ys,n,gaps,lead,state,first:ys[0],last:ys[ys.length-1],amount:[...Y.values()].reduce((s,o)=>s+o.a,0)};
 }
-/* Opportunités 5 à 9 ans (ajout Agence Guyot, 24/12/2026).
+/* Opportunités de tontine (ajout Agence Guyot, 24/12/2026).
    - reverser : tontine détenue dont le terme est dans 5 à 9 ans (années pleines, à la date du jour) ;
-   - combler  : année vide de la cascade atteignable par une nouvelle adhésion de 5 à 9 ans au 1er janvier suivant.
+   - combler  : année vide de la cascade atteignable par une nouvelle adhésion au 1er janvier suivant : Moyen Terme (5 à 9 ans)
+     ou tontine classique (10 à 25 ans, durées du simulateur ; l'âge maximum dépend de la durée et n'est pas dans l'extraction).
    Annonce réseau du 02/12/2026 : 5, 6, 7 ans ; versement à 8 ans seulement jusqu'au 31/01/2027. Le reste est marqué « à confirmer ». */
-const TMIN=5, TMAX=9, VE8_FIN=new Date(2027,0,31);
+const TMIN=5, TMAX=9, TCL=25, VE8_FIN=new Date(2027,0,31);
 function fullYears(a,b){ let n=b.getFullYear()-a.getFullYear(); if(b.getMonth()<a.getMonth()||(b.getMonth()===a.getMonth()&&b.getDate()<a.getDate())) n--; return n; }
 function tontOpp(cl){
   const t0=today0(), adh=t0.getFullYear()+1, k=cascadeOf(cl);
   const rev=[...cl.contracts.values()].filter(c=>isTontineCt(c)&&c.dech&&c.total>0.5&&!/redui|resili/.test(norm(c.sit||'')))
     .map(c=>({y:c.dech.getFullYear(),d:fullYears(t0,c.dech),n:c.contrat,a:c.total})).filter(o=>o.d>=TMIN&&o.d<=TMAX)
     .map(o=>({...o,ok:o.d<=7||(o.d===8&&t0<=VE8_FIN)})).sort((a,b)=>a.y-b.y);
-  const fill=k.gaps.map(y=>({y,d:y-adh})).filter(o=>o.d>=TMIN&&o.d<=TMAX).map(o=>({...o,ok:o.d<=7}));
+  const fill=k.gaps.map(y=>({y,d:y-adh})).filter(o=>o.d>=TMIN&&o.d<=TCL).map(o=>({...o,cl:o.d>TMAX,ok:o.d<=7||o.d>TMAX}));
   return {rev,fill};
 }
 function oppHtml(cl){
   const o=tontOpp(cl), q=x=>x.ok?'':' <b style="color:#c4701a" title="Durée non couverte par l\'annonce réseau du 02/12/2026">à confirmer</b>';
-  const L=o.fill.map(x=>`<div><span class="ech-badge e-3">Combler ${x.y}</span> nouvelle tontine ${x.d} ans${q(x)}</div>`)
+  const L=o.fill.map(x=>`<div><span class="ech-badge e-3">Combler ${x.y}</span> nouvelle tontine ${x.d} ans${x.cl?' <span class="prodtag">classique</span>':''}${q(x)}</div>`)
     .concat(o.rev.map(x=>`<div><span class="ech-badge" style="background:#e4f2ea;color:#2b6b4b">Reverser ${x.y}</span> ${x.n?'n° '+esc(x.n)+', ':''}terme à ${x.d} ans (${keur(x.a)})${q(x)}</div>`));
   return L.length?`<div style="font-size:12px;line-height:1.9">${L.join('')}</div>`:'<span class="prodtag">—</span>';
 }
-const oppTxt=cl=>{ const o=tontOpp(cl), q=x=>x.ok?'':' (à confirmer)'; return o.fill.map(x=>`Combler ${x.y} : nouvelle tontine ${x.d} ans${q(x)}`).concat(o.rev.map(x=>`Reverser ${x.y} : ${x.n?'n° '+x.n+', ':''}terme à ${x.d} ans${q(x)}`)).join(' | '); };
+const oppTxt=cl=>{ const o=tontOpp(cl), q=x=>x.ok?'':' (à confirmer)'; return o.fill.map(x=>`Combler ${x.y} : nouvelle tontine ${x.d} ans${x.cl?' (classique)':''}${q(x)}`).concat(o.rev.map(x=>`Reverser ${x.y} : ${x.n?'n° '+x.n+', ':''}terme à ${x.d} ans${q(x)}`)).join(' | '); };
 /* Calcul fonds euros : static/calcul-fe.js, partagé avec le formulaire et la présentation. Tout le montant réorienté va en tontines. */
 const feCible=()=>{ const v=+S.tg.cible; return v>=5&&v<=95?v:38; };
 function feCalc(cl){
@@ -1792,7 +1793,7 @@ const TG0=()=>({funds:[],fmode:'any',fmin:'',casc:'any',lead:false,amts:[],fcp:f
 S.tg=(()=>{ try{ const o=JSON.parse(store('cds_tg')||'null'); return o&&Array.isArray(o.amts)?Object.assign(TG0(),o):TG0(); }catch(e){ return TG0(); } })();
 const saveTg=()=>store('cds_tg',JSON.stringify(S.tg));
 const presets=()=>{ try{ return JSON.parse(store('cds_tg_presets')||'[]'); }catch(e){ return []; } };
-const CASC={any:'Indifférent',opp:'À proposer : trou à combler ou versement (5 à 9 ans)',fill:'Trou comblable par une nouvelle tontine (5 à 9 ans)',rev:'Tontine détenue où reverser (terme 5 à 9 ans)',gap:'Cascade avec trou(s)',full:'Cascade complète (sans trou)',single:'Une seule tontine à venir',has:'Au moins une tontine à venir',soon:'Tontine à échéance ≤ 12 mois',none:'Aucune tontine à venir'};
+const CASC={any:'Indifférent',opp:'À proposer : trou à combler ou versement',fill:'Trou comblable, toutes durées',fillmt:'Trou comblable en 5 à 9 ans',fillcl:'Trou comblable en 10 ans et plus',rev:'Tontine détenue où reverser (terme 5 à 9 ans)',gap:'Cascade avec trou(s)',full:'Cascade complète (sans trou)',single:'Une seule tontine à venir',has:'Au moins une tontine à venir',soon:'Tontine à échéance ≤ 12 mois',none:'Aucune tontine à venir'};
 function tgDescribe(t){
   const p=[];
   if(t.funds.length){ const ls=t.funds.map(k=>S.fundMap.get(k)).filter(Boolean).map(f=>(f.code?f.code+' ':'')+label(f)); p.push((t.fmode==='all'&&ls.length>1?'détient tous ces fonds : ':'détient ')+ls.join(t.fmode==='all'?' + ':' ou ')+(t.fmin?` (≥ ${eur(+t.fmin)})`:'')); }
@@ -1805,7 +1806,7 @@ function tgMatch(cl,t){
   if(t.funds.length){ const hold=t.funds.map(k=>(cl.funds.get(k)||0)); const min=t.fmin===''?0.5:+t.fmin;
     if(t.fmode==='all'){ if(!hold.every(v=>v>=min)) return false; } else if(!hold.some(v=>v>=min)) return false; }
   if(t.casc!=='any'){ const k=cascadeOf(cl);
-    if(t.casc==='opp'||t.casc==='fill'||t.casc==='rev'){ const o=tontOpp(cl); if(!((t.casc!=='rev'&&o.fill.length)||(t.casc!=='fill'&&o.rev.length))) return false; }
+    if(['opp','fill','fillmt','fillcl','rev'].includes(t.casc)){ const o=tontOpp(cl), c=t.casc; if(!((c==='opp'||c==='fill')&&o.fill.length||c==='fillmt'&&o.fill.some(x=>!x.cl)||c==='fillcl'&&o.fill.some(x=>x.cl)||(c==='opp'||c==='rev')&&o.rev.length)) return false; }
     else if(t.casc==='gap'){ if(!(k.gaps.length||(t.lead&&k.ys.length&&k.lead.length))) return false; }
     else if(t.casc==='full'){ if(!(k.state==='full'&&!(t.lead&&k.lead.length))) return false; }
     else if(t.casc==='has'){ if(!k.n) return false; }
@@ -2144,7 +2145,6 @@ function optimData(cl){
     if(fam==='tont'){ if(ct.dech&&ct.dech.getFullYear()>=cy){ const y=ct.dech.getFullYear(); tontines[y]=r2((tontines[y]||0)+ct.total); } continue; }
     if(fam!=='av'){ exclus.push((ct.prod||'Contrat')+(ct.contrat?' n° '+ct.contrat:'')); continue; }
     let F=0,O=0; for(const [k,v] of ct.supports){ const f=S.fundMap.get(k); if(!f||!(v>0)) continue; if(f.cat==='euro') F+=v; else if(isShortBond(f)) O+=v; }
-    if(F<=0&&O<=0) continue;
     contrats.push({nom:(ct.prod||'Assurance vie')+(ct.contrat?' n° '+ct.contrat:''),V:r2(ct.total),F:r2(F),O:r2(O)});
     if(ct.deff) ouv=ct.deff.getFullYear();
   }
@@ -2164,7 +2164,7 @@ function openClient(key){
     <div class="m-h"><div class="av" style="background:${avColor(cl.name)}">${esc(initials(cl.name))}</div>
       <div><h3>${esc(cl.name)}</h3><p>${cl.num?'Client n° '+esc(cl.num)+' · ':''}${esc(S.headers[S.amountCol])}</p></div>
       <button class="x" id="mx" aria-label="Fermer">×</button></div>
-    <div class="mtabs"><button data-mt="syn" class="${S.mtab!=='det'?'on':''}">Synthèse</button><button data-mt="det" class="${S.mtab==='det'?'on':''}">Détail complet</button><span class="spacer"></span>${optimData(cl).contrats.length?'<button class="btn sm" id="mOptim" title="Ouvrir le formulaire Optimisation fonds € pré-rempli avec ce client">Optimisation fonds €</button>':''}<button class="btn sm" id="mPres" title="Agrandir la synthèse pour la présenter">⤢ Présenter</button></div>
+    <div class="mtabs"><button data-mt="syn" class="${S.mtab!=='det'?'on':''}">Synthèse</button><button data-mt="det" class="${S.mtab==='det'?'on':''}">Détail complet</button><span class="spacer"></span>${optimData(cl).contrats.some(c=>c.F+c.O>0)?'<button class="btn sm" id="mOptim" title="Ouvrir le formulaire Optimisation fonds € pré-rempli avec ce client">Optimisation fonds €</button>':''}<button class="btn sm" id="mPres" title="Agrandir la synthèse pour la présenter">⤢ Présenter</button></div>
     <div class="mt-syn ${S.mtab==='det'?'hidden':''}">${synthHtml(cl)}</div>
     <div class="mt-det ${S.mtab!=='det'?'hidden':''}">
     <div class="m-k">

@@ -238,6 +238,12 @@ $('date_valeurs').value = auj; $('date_operation').value = auj;
 let ctxLocal = null; try { ctxLocal = JSON.parse(localStorage.getItem(CTX_KEY) || 'null'); } catch (e) {}
 chargerCtx(ctxLocal || CTX_DEFAUT);
 let pre = null; try { pre = JSON.parse(localStorage.getItem('optim_prefill') || 'null'); } catch (e) {}
+// Depuis Pilote : #p=<base64url du même objet>. Ce qui suit # n'est jamais envoyé au serveur ; effacé aussitôt de l'adresse et de l'historique.
+let source = 'la Cartographie';
+if (location.hash.startsWith('#p=')) {
+  try { pre = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(3).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); pre.t = Date.now(); source = 'Pilote'; } catch (e) {}
+  history.replaceState(null, '', location.pathname);
+}
 if (pre && Date.now() - (pre.t || 0) < 3600e3) {
   localStorage.removeItem('optim_prefill');
   $('prenom').value = pre.prenom || '';
@@ -248,7 +254,7 @@ if (pre && Date.now() - (pre.t || 0) < 3600e3) {
   if (pre.ouverture) $('ouverture').value = pre.ouverture;
   if (pre.date_valeurs) $('date_valeurs').value = pre.date_valeurs;
   $('prefill').style.display = 'block';
-  $('prefill').innerHTML = `Pré-rempli depuis la Cartographie : <b>${esc(pre.client || '')}</b> (${(pre.contrats || []).length} contrat(s) d'assurance vie, ${Object.keys(pre.tontines || {}).length} échéance(s) de tontine). Vérifie le prénom et les montants avec le relevé.` + (pre.exclus && pre.exclus.length ? `<br>Non repris (retraite / autres) : ${esc(pre.exclus.join(', '))}.` : '');
+  $('prefill').innerHTML = `Pré-rempli depuis ${source} : <b>${esc(pre.client || '')}</b> (${(pre.contrats || []).length} contrat(s) d'assurance vie, ${Object.keys(pre.tontines || {}).length} échéance(s) de tontine). Vérifie le prénom et les montants avec le relevé.` + (pre.exclus && pre.exclus.length ? `<br>Non repris (retraite / autres) : ${esc(pre.exclus.join(', '))}.` : '');
 } else { ligneCtr(); ligneTon(); }
 if (!document.querySelector('#contrats .ligne')) ligneCtr();
 if (!document.querySelector('#tontines .ligne')) ligneTon();
