@@ -1722,6 +1722,28 @@ function cascadeOf(cl){
   const state=!n?'none':ys.length===1?'single':gaps.length?'gap':'full';
   return {Y,ys,n,gaps,lead,state,first:ys[0],last:ys[ys.length-1],amount:[...Y.values()].reduce((s,o)=>s+o.a,0)};
 }
+/* Opportunités 5 à 9 ans (ajout Agence Guyot, 24/12/2026).
+   - reverser : tontine détenue dont le terme est dans 5 à 9 ans (années pleines, à la date du jour) ;
+   - combler  : année vide de la cascade atteignable par une nouvelle adhésion de 5 à 9 ans au 1er janvier suivant.
+   Annonce réseau du 02/12/2026 : 5, 6, 7 ans ; versement à 8 ans seulement jusqu'au 31/01/2027. Le reste est marqué « à confirmer ». */
+const TMIN=5, TMAX=9, VE8_FIN=new Date(2027,0,31);
+function fullYears(a,b){ let n=b.getFullYear()-a.getFullYear(); if(b.getMonth()<a.getMonth()||(b.getMonth()===a.getMonth()&&b.getDate()<a.getDate())) n--; return n; }
+function tontOpp(cl){
+  const t0=today0(), adh=t0.getFullYear()+1, k=cascadeOf(cl);
+  const rev=[...cl.contracts.values()].filter(c=>isTontineCt(c)&&c.dech&&c.total>0.5&&!/redui|resili/.test(norm(c.sit||'')))
+    .map(c=>({y:c.dech.getFullYear(),d:fullYears(t0,c.dech),n:c.contrat,a:c.total})).filter(o=>o.d>=TMIN&&o.d<=TMAX)
+    .map(o=>({...o,ok:o.d<=7||(o.d===8&&t0<=VE8_FIN)})).sort((a,b)=>a.y-b.y);
+  const fill=k.gaps.map(y=>({y,d:y-adh})).filter(o=>o.d>=TMIN&&o.d<=TMAX).map(o=>({...o,ok:o.d<=7}));
+  return {rev,fill};
+}
+function oppHtml(cl){
+  const o=tontOpp(cl), q=x=>x.ok?'':' <b style="color:#c4701a" title="Durée non couverte par l\'annonce réseau du 02/12/2026">à confirmer</b>';
+  const L=o.fill.map(x=>`<div><span class="ech-badge e-3">Combler ${x.y}</span> nouvelle tontine ${x.d} ans${q(x)}</div>`)
+    .concat(o.rev.map(x=>`<div><span class="ech-badge" style="background:#e4f2ea;color:#2b6b4b">Reverser ${x.y}</span> ${x.n?'n° '+esc(x.n)+', ':''}terme à ${x.d} ans (${keur(x.a)})${q(x)}</div>`));
+  return L.length?`<div style="font-size:12px;line-height:1.9">${L.join('')}</div>`:'<span class="prodtag">—</span>';
+}
+const oppTxt=cl=>{ const o=tontOpp(cl), q=x=>x.ok?'':' (à confirmer)'; return o.fill.map(x=>`Combler ${x.y} : nouvelle tontine ${x.d} ans${q(x)}`).concat(o.rev.map(x=>`Reverser ${x.y} : ${x.n?'n° '+x.n+', ':''}terme à ${x.d} ans${q(x)}`)).join(' | '); };
+const tontSansDate=()=>S.contracts.filter(c=>isTontineCt(c)&&!c.dech&&c.total>0.5).length;
 function cascadeMini(k,opt){ opt=opt||{};
   if(!k.n) return '<span class="prodtag">Aucune tontine à venir</span>';
   const cy=today0().getFullYear(), end=Math.max(k.last,cy+5), cells=[];
@@ -1746,7 +1768,7 @@ const TG0=()=>({funds:[],fmode:'any',fmin:'',casc:'any',lead:false,amts:[],fcp:f
 S.tg=(()=>{ try{ const o=JSON.parse(store('cds_tg')||'null'); return o&&Array.isArray(o.amts)?Object.assign(TG0(),o):TG0(); }catch(e){ return TG0(); } })();
 const saveTg=()=>store('cds_tg',JSON.stringify(S.tg));
 const presets=()=>{ try{ return JSON.parse(store('cds_tg_presets')||'[]'); }catch(e){ return []; } };
-const CASC={any:'Indifférent',gap:'Cascade avec trou(s)',full:'Cascade complète (sans trou)',single:'Une seule tontine à venir',has:'Au moins une tontine à venir',soon:'Tontine à échéance ≤ 12 mois',none:'Aucune tontine à venir'};
+const CASC={any:'Indifférent',opp:'À proposer : trou à combler ou versement (5 à 9 ans)',fill:'Trou comblable par une nouvelle tontine (5 à 9 ans)',rev:'Tontine détenue où reverser (terme 5 à 9 ans)',gap:'Cascade avec trou(s)',full:'Cascade complète (sans trou)',single:'Une seule tontine à venir',has:'Au moins une tontine à venir',soon:'Tontine à échéance ≤ 12 mois',none:'Aucune tontine à venir'};
 function tgDescribe(t){
   const p=[];
   if(t.funds.length){ const ls=t.funds.map(k=>S.fundMap.get(k)).filter(Boolean).map(f=>(f.code?f.code+' ':'')+label(f)); p.push((t.fmode==='all'&&ls.length>1?'détient tous ces fonds : ':'détient ')+ls.join(t.fmode==='all'?' + ':' ou ')+(t.fmin?` (≥ ${eur(+t.fmin)})`:'')); }
@@ -1759,7 +1781,8 @@ function tgMatch(cl,t){
   if(t.funds.length){ const hold=t.funds.map(k=>(cl.funds.get(k)||0)); const min=t.fmin===''?0.5:+t.fmin;
     if(t.fmode==='all'){ if(!hold.every(v=>v>=min)) return false; } else if(!hold.some(v=>v>=min)) return false; }
   if(t.casc!=='any'){ const k=cascadeOf(cl);
-    if(t.casc==='gap'){ if(!(k.gaps.length||(t.lead&&k.ys.length&&k.lead.length))) return false; }
+    if(t.casc==='opp'||t.casc==='fill'||t.casc==='rev'){ const o=tontOpp(cl); if(!((t.casc!=='rev'&&o.fill.length)||(t.casc!=='fill'&&o.rev.length))) return false; }
+    else if(t.casc==='gap'){ if(!(k.gaps.length||(t.lead&&k.ys.length&&k.lead.length))) return false; }
     else if(t.casc==='full'){ if(!(k.state==='full'&&!(t.lead&&k.lead.length))) return false; }
     else if(t.casc==='has'){ if(!k.n) return false; }
     else if(t.casc==='soon'){ if(![...cl.contracts.values()].some(c=>isTontineCt(c)&&c.dech&&c.total>0.5&&monthsBetween(today0(),c.dech)<=12&&monthsBetween(today0(),c.dech)>=0)) return false; }
@@ -1813,15 +1836,16 @@ function renderTarget(){
     <div class="tgsum"><div>${desc.length?'<b>Clients qui</b> '+desc.map(d=>`<span class="cpill">${esc(d)}</span>`).join(' <b>et</b> '):'<b>Aucun critère actif</b> — tous les clients sont listés.'}</div>
       <div class="tgbtns"><button class="btn sm" id="tgReset">Réinitialiser</button><button class="btn sm" id="tgSave">☆ Enregistrer ce ciblage</button><button class="btn sm" id="tgCsv">${ICON.dl}Exporter</button><button class="btn sm gold" id="tgAdd" ${R.length&&nIn<R.length?'':'disabled style="opacity:.5;cursor:default"'}>${ICON.phone}Ajouter les ${R.length-nIn} à la liste d'appel</button></div></div>
     <div style="overflow:auto"><table>
-      <thead><tr><th>Client</th><th class="r">Patrimoine</th>${showF?'<th class="r">Sur le(s) fonds</th>':''}${amCols.filter(m=>m!=='pat').map(m=>`<th class="r">${MEAS[m]}</th>`).join('')}<th>Cascade de tontines <span style="font-weight:400;text-transform:none;letter-spacing:0">(années)</span></th><th>Trous</th><th class="r">Appel</th></tr></thead>
+      <thead><tr><th>Client</th><th class="r">Patrimoine</th>${showF?'<th class="r">Sur le(s) fonds</th>':''}${amCols.filter(m=>m!=='pat').map(m=>`<th class="r">${MEAS[m]}</th>`).join('')}<th>Cascade de tontines <span style="font-weight:400;text-transform:none;letter-spacing:0">(années)</span></th><th>Trous</th><th>À proposer</th><th class="r">Appel</th></tr></thead>
       <tbody>${R.slice(0,300).map(c=>{ const k=cascadeOf(c); const fsum=t.funds.reduce((s,f)=>s+(c.funds.get(f)||0),0); const g=k.gaps.concat(t.lead&&k.ys.length?k.lead:[]).sort((a,b)=>a-b);
         return `<tr data-cl="${esc(c.key)}"><td><div class="who"><div class="av" style="background:${avColor(c.name)}">${esc(initials(c.name))}</div><div><b>${esc(c.name)}</b>${noteBadge(c.key)}<small>${c.num?'n° '+esc(c.num):''}</small></div></div></td>
           <td class="r money">${keur(c.total)}</td>${showF?`<td class="r money">${keur(fsum)}</td>`:''}${amCols.filter(m=>m!=='pat').map(m=>`<td class="r money">${keur(measure(c,m))}</td>`).join('')}
           <td>${cascadeMini(k,{lead:t.lead})}</td>
           <td>${g.length?`<span class="ech-badge e-3">${g.length} trou${g.length>1?'s':''}</span><div class="prodtag">${g.join(', ')}</div>`:k.ys.length>1?'<span class="ech-badge" style="background:#e4f2ea;color:#2b6b4b">complète</span>':'<span class="prodtag">—</span>'}</td>
-          <td class="r">${callBtn(c.key)}</td></tr>`;}).join('')||'<tr><td colspan="8" class="empty-l">Aucun client ne remplit tous ces critères.</td></tr>'}</tbody>
+          <td>${oppHtml(c)}</td>
+          <td class="r">${callBtn(c.key)}</td></tr>`;}).join('')||'<tr><td colspan="12" class="empty-l">Aucun client ne remplit tous ces critères.</td></tr>'}</tbody>
     </table></div>
-    <div class="foot"><span>${R.length>300?'300 premiers résultats affichés sur '+R.length+' — exportez pour la liste complète':R.length+' client'+(R.length>1?'s':'')}</span><span>Frise : <span class="cy on" style="display:inline-grid">26</span> échéance · <span class="cy gap" style="display:inline-grid">27</span> trou</span></div>`;
+    <div class="foot"><span>${R.length>300?'300 premiers résultats affichés sur '+R.length+' — exportez pour la liste complète':R.length+' client'+(R.length>1?'s':'')}</span><span>Frise : <span class="cy on" style="display:inline-grid">26</span> échéance · <span class="cy gap" style="display:inline-grid">27</span> trou</span></div>${tontSansDate()?`<div class="foot"><span style="color:#a13c2c">⚠ ${tontSansDate()} tontine${tontSansDate()>1?'s':''} sans date d'échéance lisible : non analysée${tontSansDate()>1?'s':''}. Importez l'extraction Excel (.xlsx) plutôt que le CSV.</span></div>`:''}`;
   const upd=()=>{ saveTg(); renderTarget(); };
   $('#tgFund').onchange=e=>{ if(e.target.value){ t.funds.push(e.target.value); upd(); } };
   $('#tgPanel').querySelectorAll('[data-rmf]').forEach(b=>b.onclick=()=>{ t.funds=t.funds.filter(k=>k!==b.dataset.rmf); upd(); });
@@ -1839,9 +1863,9 @@ function renderTarget(){
   $('#tgSave').onclick=async()=>{ if(!desc.length) return toast('Choisissez au moins un critère'); const nm=await uiDialog({title:'Enregistrer ce ciblage',msg:desc.join(' · '),input:'Nom du ciblage (ex. Trous cascade + AV 40 k€)',buttons:[{v:null,l:'Annuler'},{v:true,l:'Enregistrer',primary:1}]}); if(!nm) return; const L=presets().filter(x=>x.name!==nm); L.push({name:nm,tg:JSON.parse(JSON.stringify(t))}); store('cds_tg_presets',JSON.stringify(L)); renderTarget(); toast('Ciblage enregistré'); };
   const tp=$('#tgPre'); if(tp) tp.onclick=e=>{ const d=e.target.closest('[data-del]'); if(d){ e.stopPropagation(); const L=presets(); L.splice(+d.dataset.del,1); store('cds_tg_presets',JSON.stringify(L)); renderTarget(); return; } const c=e.target.closest('.pre'); if(c){ S.tg=Object.assign(TG0(),JSON.parse(JSON.stringify(presets()[+c.dataset.i].tg))); upd(); toast('Ciblage chargé'); } };
   $('#tgAdd').onclick=async()=>{ const n=R.length-nIn; if(n>30 && !(await uiConfirm(`Ajouter ${n} clients à la liste d'appel ?`,'Ajouter'))) return; const lbl='Ciblage : '+desc.join(' · '); R.forEach(c=>addToCall(c,{t:'cible',l:lbl})); saveCalls(); renderTarget(); toast(`${n} client${n>1?'s':''} ajouté${n>1?'s':''} à la liste d'appel`); };
-  $('#tgCsv').onclick=async()=>{ const head=['N° Client','Client','Patrimoine'].concat(showF?['Sur le(s) fonds']:[],amCols.filter(m=>m!=='pat').map(m=>MEAS[m]),['Échéances tontines','Trous']);
+  $('#tgCsv').onclick=async()=>{ const head=['N° Client','Client','Patrimoine'].concat(showF?['Sur le(s) fonds']:[],amCols.filter(m=>m!=='pat').map(m=>MEAS[m]),['Échéances tontines','Trous','À proposer']);
     const lines=[q('Ciblage : '+(desc.join(' · ')||'tous les clients')),'',head.map(q).join(';')];
-    R.forEach(c=>{ const k=cascadeOf(c); const g=k.gaps.concat(t.lead&&k.ys.length?k.lead:[]).sort((a,b)=>a-b); lines.push([q(c.num),q(c.name),n2(c.total)].concat(showF?[n2(t.funds.reduce((s,f)=>s+(c.funds.get(f)||0),0))]:[],amCols.filter(m=>m!=='pat').map(m=>n2(measure(c,m))),[q(k.ys.join(', ')),q(g.join(', '))]).join(';')); });
+    R.forEach(c=>{ const k=cascadeOf(c); const g=k.gaps.concat(t.lead&&k.ys.length?k.lead:[]).sort((a,b)=>a-b); lines.push([q(c.num),q(c.name),n2(c.total)].concat(showF?[n2(t.funds.reduce((s,f)=>s+(c.funds.get(f)||0),0))]:[],amCols.filter(m=>m!=='pat').map(m=>n2(measure(c,m))),[q(k.ys.join(', ')),q(g.join(', ')),q(oppTxt(c))]).join(';')); });
     if(await download('Ciblage - '+new Date().toLocaleDateString('fr-FR').replace(/\//g,'-')+'.csv','﻿'+lines.join('\n'),'text/csv;charset=utf-8')) toast('Ciblage exporté'); };
   $('#tgPanel tbody').onclick=e=>{ const tr=e.target.closest('tr[data-cl]'); if(!tr) return; if(e.target.closest('[data-call]')){ e.stopPropagation(); toggleCall(tr.dataset.cl,{t:'cible',l:'Ciblage : '+desc.join(' · ')},renderTarget); return; } openClient(tr.dataset.cl); };
 }
@@ -2441,6 +2465,7 @@ if(window.visualViewport){ window.visualViewport.addEventListener('resize',()=>{
 if(typeof XLSX==='undefined'){ uiAlert('Le module de lecture des fichiers est absent de cette page.','Erreur'); }
 if(IN_FRAME){ const pb=document.querySelector('#clMenu [data-m=print]'); if(pb) pb.remove(); }
 persist(); syncChrome();
+if(location.hash==='#cascades'){ S.tg=Object.assign(TG0(),{casc:'opp'}); setView('tg'); }   // accès direct depuis Pilote
 $('#nojs').remove();
 })();
 </script>
